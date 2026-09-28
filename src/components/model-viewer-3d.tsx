@@ -434,6 +434,8 @@ function ExteriorArchitecturalDetails({ plate, variation }: { plate: FloorPlate;
   const cx = plate.x + plate.w / 2;
   const cz = plate.y + plate.h / 2;
   const stone = stoneTexture("#8f877a", [3.4, 1]);
+  const front = entranceWall(variation);
+  const gutterSide = front === "N" || front === "S";
 
   let portal: ReactElement | null = null;
   if (entry) {
@@ -505,6 +507,26 @@ function ExteriorArchitecturalDetails({ plate, variation }: { plate: FloorPlate;
           ))}
         </>
       )}
+      {/* Rainwater goods and facade lighting add the fine scale that makes a
+          building read as constructed rather than as stacked geometry. */}
+      {[-1, 1].map((sign) => (
+        <group key={`service-${sign}`}>
+          <mesh
+            position={gutterSide ? [sign * (w / 2 - 0.16), h / 2, front === "N" ? -d / 2 - 0.1 : d / 2 + 0.1] : [front === "W" ? -w / 2 - 0.1 : w / 2 + 0.1, h / 2, sign * (d / 2 - 0.16)]}
+            castShadow
+          >
+            <cylinderGeometry args={[0.038, 0.038, h * 0.96, 10]} />
+            <meshStandardMaterial color="#494b49" roughness={0.38} metalness={0.65} />
+          </mesh>
+          <mesh
+            position={gutterSide ? [sign * w * 0.3, 2.18, front === "N" ? -d / 2 - 0.13 : d / 2 + 0.13] : [front === "W" ? -w / 2 - 0.13 : w / 2 + 0.13, 2.18, sign * d * 0.3]}
+            rotation={gutterSide ? [Math.PI / 2, 0, 0] : [Math.PI / 2, 0, Math.PI / 2]}
+          >
+            <cylinderGeometry args={[0.085, 0.11, 0.08, 16]} />
+            <meshStandardMaterial color="#272827" roughness={0.34} metalness={0.72} emissive="#ffd8a0" emissiveIntensity={0.55} />
+          </mesh>
+        </group>
+      ))}
       {portal}
     </group>
   );
@@ -797,8 +819,8 @@ function RoomBlock({
         const landingDepth = Math.max(tread * 1.6, 0.7);
         const flightRun = Math.max(tread * 2, longDim * 0.9 - landingDepth);
         const treadAdj = Math.min(tread, flightRun / Math.max(stepsF1, stepsF2)); // real tread depth, never oversized
-        const stepWidth = Math.min(shortDim * 0.24, 0.9); // ~3 ft flight width
-        const sideOff = stepWidth / 2 + 0.04; // half-width gap between the two flights
+        const stepWidth = Math.min(Math.max(shortDim * 0.38, 0.76), 0.9); // 2.5–3 ft usable flight
+        const sideOff = Math.min(shortDim / 2 - stepWidth / 2 - 0.05, stepWidth / 2 + 0.04);
 
         const treadGeom: [number, number, number] = alongZ
           ? [stepWidth, 0.04, treadAdj]
@@ -2102,6 +2124,21 @@ function Plot({ variation }: { variation: Variation }) {
   }
   return (
     <group>
+      {/* Neighbourhood ground plane and asphalt street keep the house from
+          appearing as an isolated object floating in a studio. */}
+      <mesh position={[0, -0.19, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[w + 46, d + 46]} />
+        <meshStandardMaterial color="#8b887f" roughness={1} />
+      </mesh>
+      <mesh position={approachNS ? [0, -0.145, front === "N" ? -d / 2 - 9 : d / 2 + 9] : [front === "W" ? -w / 2 - 9 : w / 2 + 9, -0.145, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={approachNS ? [w + 32, 8] : [8, d + 32]} />
+        <meshStandardMaterial color="#373a3b" roughness={0.96} />
+      </mesh>
+      {/* Concrete footpath between plot and road. */}
+      <mesh position={approachNS ? [0, -0.125, front === "N" ? -d / 2 - 4.45 : d / 2 + 4.45] : [front === "W" ? -w / 2 - 4.45 : w / 2 + 4.45, -0.125, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={approachNS ? [w + 18, 1.1] : [1.1, d + 18]} />
+        <meshStandardMaterial color="#b8b4ab" map={concreteTexture("#b8b4ab", [8, 2]) ?? undefined} roughness={0.94} />
+      </mesh>
       {/* Lawn */}
       <mesh position={[0, -0.1, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[w + 14, d + 14]} />
@@ -2145,6 +2182,28 @@ function Plot({ variation }: { variation: Variation }) {
           </mesh>
         );
       })}
+      {/* Layered planting beds with visible soil, edging and ornamental grasses. */}
+      {[-1, 1].map((sign) => (
+        <group key={`bed-${sign}`} position={approachNS ? [sign * w * 0.34, 0, approachZ * 0.38] : [approachX * 0.38, 0, sign * d * 0.34]}>
+          <mesh position={[0, -0.035, 0]} receiveShadow>
+            <boxGeometry args={approachNS ? [Math.max(1.4, w * 0.2), 0.12, 0.85] : [0.85, 0.12, Math.max(1.4, d * 0.2)]} />
+            <meshStandardMaterial color="#49372b" roughness={1} />
+          </mesh>
+          {Array.from({ length: 7 }).map((_, i) => {
+            const lateral = (i / 6 - 0.5) * Math.max(1.15, (approachNS ? w : d) * 0.17);
+            return (
+              <group key={i} position={approachNS ? [lateral, 0, 0] : [0, 0, lateral]} rotation={[0, rand(i + sign * 71) * Math.PI, 0]}>
+                {Array.from({ length: 5 }).map((__, blade) => (
+                  <mesh key={blade} position={[(blade - 2) * 0.035, 0.22, 0]} rotation={[0, 0, (blade - 2) * 0.16]} castShadow>
+                    <boxGeometry args={[0.025, 0.48 + (blade % 2) * 0.16, 0.018]} />
+                    <meshStandardMaterial color={blade % 2 ? "#7c8a4d" : "#4f6938"} roughness={0.96} />
+                  </mesh>
+                ))}
+              </group>
+            );
+          })}
+        </group>
+      ))}
       {/* Perimeter trees — sway gently in the breeze */}
       {trees.map((t, i) => {
         const canopyColors = ["#3f6238", "#4a7a3a", "#587a3f", "#3a5f30", "#6b8a48"];
@@ -2213,13 +2272,13 @@ function SwayingTree({
           const rr = 0.5 + rand(seed * 43 + k) * 0.5;
           return (
             <mesh key={k} position={[Math.cos(ang) * rad, yj, Math.sin(ang) * rad]} castShadow receiveShadow>
-              <sphereGeometry args={[rr, 10, 8]} />
+        <icosahedronGeometry args={[rr, 2]} />
               <meshStandardMaterial color={k % 2 === 0 ? cc : cc2} roughness={0.95} />
             </mesh>
           );
         })}
         <mesh position={[0, 0.9, 0]} castShadow>
-          <sphereGeometry args={[0.55, 10, 8]} />
+          <icosahedronGeometry args={[0.55, 2]} />
           <meshStandardMaterial color={cc} roughness={0.95} />
         </mesh>
       </group>
@@ -2455,14 +2514,15 @@ export function ModelViewer3D({
           WASD / arrows to walk, drag to look — use the floor buttons to change level
         </div>
       )}
-      <Canvas
+        <Canvas
         shadows
         camera={{ position: [camDist, camDist * 0.8, camDist], fov: 45 }}
         dpr={[1, 1.75]}
-        gl={{ antialias: true }}
+          gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
         onCreated={({ gl }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping;
-          gl.toneMappingExposure = 0.96;
+            gl.toneMappingExposure = 0.88;
+            gl.outputColorSpace = THREE.SRGBColorSpace;
         }}
       >
         <Suspense fallback={null}>
@@ -2477,7 +2537,7 @@ export function ModelViewer3D({
             mieCoefficient={0.006}
             mieDirectionalG={0.8}
           />
-          <fog attach="fog" args={["#dfe8ee", camDist * 3, camDist * 8]} />
+          <fog attach="fog" args={["#d9e2e4", camDist * 3.4, camDist * 8]} />
           <hemisphereLight args={["#dcecff", "#7f765f", 0.58]} />
           {/* Sun */}
           <directionalLight
@@ -2561,9 +2621,9 @@ export function ModelViewer3D({
               maxPolarAngle={Math.PI / 2.05}
             />
           )}
-          <EffectComposer enableNormalPass={false}>
-            <Bloom intensity={interior ? 0.35 : 0.18} luminanceThreshold={0.85} luminanceSmoothing={0.3} mipmapBlur />
-            <Vignette eskil={false} offset={0.25} darkness={interior ? 0.6 : 0.35} />
+          <EffectComposer enableNormalPass={false} multisampling={4}>
+            <Bloom intensity={interior ? 0.28 : 0.1} luminanceThreshold={0.92} luminanceSmoothing={0.25} mipmapBlur />
+            <Vignette eskil={false} offset={0.3} darkness={interior ? 0.42 : 0.2} />
           </EffectComposer>
         </Suspense>
       </Canvas>

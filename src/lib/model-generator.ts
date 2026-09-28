@@ -256,9 +256,9 @@ export function pickStaircase(
   // U-shape is the most compact for vertical travel and reads as a real
   // residential stair. Use it when there's room. L when band is medium.
   // Straight for narrow bands. Spiral only as a last resort (skipped if lift).
-  if (sideWidthFt >= 9) return "u-shape";
-  if (sideWidthFt >= 7) return "l-shape";
-  if (sideWidthFt >= 4.5) return "straight";
+  if (sideWidthFt >= 7) return "u-shape";
+  if (sideWidthFt >= 6) return "l-shape";
+  if (sideWidthFt >= 3.5) return "straight";
   return spec.lift === "home" ? "straight" : "spiral";
 }
 
@@ -299,7 +299,7 @@ export const ROOM_DIMS_BY_PREF: Record<RoomType, Record<SizePref, { w: number; h
   utility:        { small: { w: 4,  h: 6  }, medium: { w: 6,  h: 8  }, large: { w: 8,  h: 10 } },
   courtyard:      { small: { w: 8,  h: 8  }, medium: { w: 10, h: 10 }, large: { w: 12, h: 12 } },
   // Circulation — sized by staircase shape elsewhere; these are the floor.
-  stairs:         { small: { w: 4,  h: 8  }, medium: { w: 4.5,h: 9  }, large: { w: 5,  h: 10 } },
+  stairs:         { small: { w: 3.5,h: 8  }, medium: { w: 4,  h: 8.5}, large: { w: 4.5,h: 9  } },
   lift:           { small: { w: 4,  h: 4  }, medium: { w: 4,  h: 4  }, large: { w: 4,  h: 4  } },
   // Parking: Small = single car (10×18), Medium = large single car (10×20), Large = two cars (18×20).
   parking:        { small: { w: 10, h: 18 }, medium: { w: 10, h: 20 }, large: { w: 18, h: 20 } },
@@ -353,11 +353,11 @@ function parkingFootprint(
 /** Footprint dims by staircase shape (in ft), oriented along corridor (h) × wide (w). */
 function stairDims(type: DesignSpec["staircaseType"]): { w: number; h: number } {
   switch (type) {
-    case "spiral": return { w: 6, h: 6 };
-    case "u-shape": return { w: 8, h: 10 };
-    case "l-shape": return { w: 7, h: 9 };
+    case "spiral": return { w: 5, h: 5 };
+    case "u-shape": return { w: 7, h: 8.5 };
+    case "l-shape": return { w: 6, h: 7.5 };
     case "straight":
-    default: return { w: 4, h: 12 };
+    default: return { w: 3.5, h: 10 };
   }
 }
 

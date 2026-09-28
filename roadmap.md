@@ -2,5 +2,6 @@
 
 - [x] Upgrade generated houses with realistic elevation construction details
 - [x] Improve exterior materials, glazing, roofs, lighting, and landscaping
-- [ ] Keep every model visually distinct and aligned to its generated plan
+- [x] Keep every model visually distinct and aligned to its generated plan
 - [ ] Verify representative 3D views and preview health
+- [x] Add cinematic construction detail, street context, richer planting, and compact stairs
