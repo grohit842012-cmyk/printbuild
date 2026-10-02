@@ -1,4 +1,4 @@
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls, Environment, ContactShadows, Sky, Lightformer } from "@react-three/drei";
 import { EffectComposer, Bloom, Vignette } from "@react-three/postprocessing";
 import { useEffect, useMemo, useState, useRef, Suspense, type ReactElement } from "react";
@@ -918,8 +918,8 @@ function Furniture({ room, w, d, scheme, windowWalls }: { room: RoomRect; w: num
   const stone = <meshStandardMaterial color="#eee7dc" roughness={0.35} metalness={0.05} />;
   const metal = <meshStandardMaterial color="#b8bec7" roughness={0.28} metalness={0.85} />;
   const rugMat = <meshStandardMaterial color={accent} roughness={1} />;
-  const safeW = w * 0.78;
-  const safeD = d * 0.78;
+  const safeW = w * 0.72;
+  const safeD = d * 0.72;
 
   // Pick a solid wall (no door, no window) to mount tall units against, so TV
   // units / cabinets / wardrobes sit flush on the wall and never in front of glass.
@@ -990,10 +990,10 @@ function Furniture({ room, w, d, scheme, windowWalls }: { room: RoomRect; w: num
         </group>
         <WallUnit>
           {/* low TV console, back flush against the wall */}
-          <mesh position={[0, 0.26, 0.24]} castShadow receiveShadow>
-            <boxGeometry args={[Math.min(wallSpan * 0.6, 2.1), 0.52, 0.44]} />{darkWood}
+          <mesh position={[0, 0.26, 0.22]} castShadow receiveShadow>
+            <boxGeometry args={[Math.min(wallClear * 0.52, 2.1), 0.52, 0.44]} />{darkWood}
           </mesh>
-          <mesh position={[0, 1.25, 0.04]} castShadow>
+          <mesh position={[0, 1.25, 0.025]} castShadow>
             <boxGeometry args={[Math.min(wallSpan * 0.5, 1.5), 0.86, 0.05]} />
             <meshStandardMaterial color="#15181c" roughness={0.25} metalness={0.4} />
           </mesh>
@@ -1064,9 +1064,9 @@ function Furniture({ room, w, d, scheme, windowWalls }: { room: RoomRect; w: num
           {/* splashback ties the worktop to the wall */}
           <mesh position={[0, 1.1, 0.03]}><boxGeometry args={[runW, 0.44, 0.05]} />{stone}</mesh>
           {/* wall cabinets, carried by end panels down to the splashback so they never float */}
-          <mesh position={[0, 1.67, 0.19]} castShadow><boxGeometry args={[upperW, 0.7, 0.36]} />{wood}</mesh>
+          <mesh position={[0, 1.67, 0.18]} castShadow><boxGeometry args={[upperW, 0.7, 0.36]} />{wood}</mesh>
           {[-1, 1].map((s) => (
-            <mesh key={s} position={[s * upperW / 2, 1.4, 0.19]} castShadow>
+            <mesh key={s} position={[s * upperW / 2, 1.4, 0.18]} castShadow>
               <boxGeometry args={[0.04, 1.24, 0.36]} />{wood}
             </mesh>
           ))}
@@ -1124,7 +1124,9 @@ function Furniture({ room, w, d, scheme, windowWalls }: { room: RoomRect; w: num
           <mesh position={[0, 0.24, 0]} castShadow><cylinderGeometry args={[0.05, 0.05, 0.42, 10]} />{metal}</mesh>
           <mesh position={[0, 0.72, 0.18]} rotation={[0.18, 0, 0]} castShadow><boxGeometry args={[0.4, 0.44, 0.05]} />{fabric}</mesh>
         </group>
-        <mesh position={[safeW * 0.34, 0.9, safeD * 0.2]} castShadow><boxGeometry args={[0.3, 1.8, safeD * 0.4]} />{wood}</mesh>
+         <WallUnit>
+           <mesh position={[Math.max(0, wallClear / 2 - 0.2), 0.9, 0.2]} castShadow receiveShadow><boxGeometry args={[0.4, 1.8, 0.4]} />{wood}</mesh>
+         </WallUnit>
         <Art x={0} z={-safeD * 0.46} rotY={0} wSize={0.6} />
       </group>
     );
@@ -1132,9 +1134,11 @@ function Furniture({ room, w, d, scheme, windowWalls }: { room: RoomRect; w: num
   if (room.type === "pooja") {
     return (
       <group>
-        <mesh position={[0, 0.45, -safeD * 0.3]} castShadow receiveShadow><boxGeometry args={[safeW * 0.52, 0.9, 0.3]} />{darkWood}</mesh>
-        <mesh position={[0, 1.05, -safeD * 0.3]}><boxGeometry args={[safeW * 0.36, 0.3, 0.08]} /><meshStandardMaterial color="#e2b661" emissive="#e2a13a" emissiveIntensity={0.5} metalness={0.6} roughness={0.4} /></mesh>
-        <pointLight position={[0, 1.3, -safeD * 0.2]} intensity={0.5} distance={2} color="#ffcf8a" />
+        <WallUnit>
+          <mesh position={[0, 0.45, 0.15]} castShadow receiveShadow><boxGeometry args={[Math.min(wallClear * 0.52, 1.3), 0.9, 0.3]} />{darkWood}</mesh>
+          <mesh position={[0, 1.05, 0.05]}><boxGeometry args={[Math.min(wallClear * 0.36, 1), 0.3, 0.1]} /><meshStandardMaterial color="#e2b661" emissive="#e2a13a" emissiveIntensity={0.5} metalness={0.6} roughness={0.4} /></mesh>
+          <pointLight position={[0, 1.3, 0.2]} intensity={0.5} distance={2} color="#ffcf8a" />
+        </WallUnit>
       </group>
     );
   }
@@ -1337,7 +1341,7 @@ function ElevationFeatures({
     // Visible in "All" view and in the balcony floor's own floor-wise view.
     if (!allFloors && visibleFloor !== spec.plate.floor) return null;
     const { isNS, plate, level, spanFt, depthFt, doorSpanFt } = spec;
-    const baseY = allFloors ? level * FLOOR_HEIGHT * FT_TO_M : 0;
+    const baseY = level * FLOOR_HEIGHT * FT_TO_M;
 
     // offset = depth/2 → the slab's inner edge sits exactly on the wall plane.
     const feat = sidePosition(variation, plate, front, depthFt / 2, spanFt, depthFt);
