@@ -814,7 +814,7 @@ function RoomBlock({
         const switchback = shortDim >= 1.8;
         const landingDepth = switchback ? Math.min(0.7, longDim * 0.26) : 0;
         const run = longDim - landingDepth - 0.12;
-        const stepsPerFlight = Math.max(5, Math.floor(run / 0.24));
+        const stepsPerFlight = Math.max(5, Math.ceil(totalRise / (switchback ? 0.36 : 0.18)));
         const stepsF1 = stepsPerFlight;
         const stepsF2 = switchback ? stepsPerFlight : 0;
         const riser = totalRise / (stepsF1 + stepsF2);
@@ -2545,7 +2545,7 @@ export function ModelViewer3D({
               <FloorMesh
                 key={plate.floor}
                 plate={plate}
-                baseY={interior || visibleFloor === "all" ? baseYs[i] : 0}
+                baseY={baseYs[i]}
                 variation={variation}
                 planMode={planMode}
                 kitchenOpen={kitchenOpen}
@@ -2579,6 +2579,7 @@ export function ModelViewer3D({
 
           ) : (
             <OrbitControls
+              target={[0, visibleFloor === "all" ? topY * 0.38 : (baseYs[visibleFloor] ?? 0) + FLOOR_HEIGHT * FT_TO_M * 0.4, 0]}
               enablePan={false}
               autoRotate={autoRotate}
               autoRotateSpeed={0.45}
