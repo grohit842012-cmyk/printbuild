@@ -804,29 +804,26 @@ function RoomBlock({
 
       )}
       {room.type === "stairs" && (() => {
-        // Switchback (U-shape) staircase: two flights running in OPPOSITE directions
-        // with a mid-landing. Realistic riser 0.18m / tread 0.27m.
-        const riser = 0.18;
-        const tread = 0.27;
-        const totalRise = h + 0.05;
-        const nSteps = Math.max(4, Math.ceil(totalRise / riser));
-        const stepsF1 = Math.ceil(nSteps / 2);
-        const stepsF2 = nSteps - stepsF1;
+        // Use the actual stairwell footprint: narrow wells have one flight;
+        // wider wells have opposing flights and a full-width turning landing.
+        // Solid stepped carriages, not disconnected floating treads/stringers.
+        const totalRise = FLOOR_HEIGHT * FT_TO_M;
         const alongZ = d >= w;
-        // Run length per flight (along the long axis), leaving room for the landing at the far end.
         const longDim = alongZ ? d : w;
         const shortDim = alongZ ? w : d;
-        const landingDepth = Math.max(tread * 1.6, 0.7);
-        const flightRun = Math.max(tread * 2, longDim * 0.9 - landingDepth);
-        const treadAdj = Math.min(tread, flightRun / Math.max(stepsF1, stepsF2)); // real tread depth, never oversized
-        const stepWidth = Math.min(Math.max(shortDim * 0.38, 0.76), 0.9); // 2.5–3 ft usable flight
-        const sideOff = Math.min(shortDim / 2 - stepWidth / 2 - 0.05, stepWidth / 2 + 0.04);
+        const switchback = shortDim >= 1.8;
+        const landingDepth = switchback ? Math.min(0.7, longDim * 0.26) : 0;
+        const run = longDim - landingDepth - 0.12;
+        const stepsPerFlight = Math.max(5, Math.ceil(totalRise / (switchback ? 0.34 : 0.18)));
+        const stepsF1 = stepsPerFlight;
+        const stepsF2 = switchback ? stepsPerFlight : 0;
+        const riser = totalRise / (stepsF1 + stepsF2);
+        const treadAdj = run / stepsPerFlight;
+        const stepWidth = switchback ? Math.min(0.9, (shortDim - 0.12) / 2) : Math.min(0.95, shortDim - 0.14);
+        const sideOff = switchback ? (shortDim - stepWidth) / 2 - 0.04 : 0;
+        const firstStart = -longDim / 2 + 0.06;
+        const secondStart = longDim / 2 - landingDepth - 0.06;
 
-        const treadGeom: [number, number, number] = alongZ
-          ? [stepWidth, 0.04, treadAdj]
-          : [treadAdj, 0.04, stepWidth];
-        // Flight 1: starts at near end (-long/2), climbs toward landing at +long/2 end.
-        // Flight 2: starts at landing, goes BACK in opposite direction (+long/2 → -long/2).
         const renderFlight = (
           sideSign: 1 | -1,
           dir: 1 | -1,
@@ -835,44 +832,29 @@ function RoomBlock({
         ) =>
           Array.from({ length: count }).map((_, k) => {
             const stepY = baseY + (k + 1) * riser;
-            // start position along long axis
-            const startAlong = dir === 1 ? -longDim / 2 + 0.05 : longDim / 2 - 0.05;
+            const startAlong = dir === 1 ? firstStart : secondStart;
             const along = startAlong + dir * (k + 0.5) * treadAdj;
             const sideX = sideSign * sideOff;
             const px = alongZ ? sideX : along;
             const pz = alongZ ? along : sideX;
             return (
-              <group key={`f-${sideSign}-${k}`}>
-                {/* riser (vertical face on the back of each step) */}
-                <mesh position={[
-                  alongZ ? px : px - dir * treadAdj / 2,
-                  stepY - riser / 2,
-                  alongZ ? pz - dir * treadAdj / 2 : pz,
-                ]}>
-                  <boxGeometry args={alongZ ? [stepWidth, riser, 0.04] : [0.04, riser, stepWidth]} />
-                  <meshStandardMaterial color="#e2d6c2" roughness={0.85} />
-                </mesh>
-                {/* tread */}
-                <mesh position={[px, stepY, pz]} castShadow receiveShadow>
-                  <boxGeometry args={treadGeom} />
-                  <meshStandardMaterial color="#7a5a3a" roughness={0.55} />
-                </mesh>
-              </group>
+              <mesh key={`step-${sideSign}-${k}`} position={[px, (baseY + stepY) / 2, pz]} castShadow receiveShadow>
+                <boxGeometry args={alongZ ? [stepWidth, stepY - baseY, treadAdj + 0.008] : [treadAdj + 0.008, stepY - baseY, stepWidth]} />
+                <meshStandardMaterial color="#a48b6d" roughness={0.74} />
+              </mesh>
             );
           });
         const flight1TopY = stepsF1 * riser;
-        // Landing sits at the +long end, between the two flights.
         const landingPos: [number, number, number] = alongZ
-          ? [0, flight1TopY + 0.02, longDim / 2 - landingDepth / 2 - 0.02]
-          : [longDim / 2 - landingDepth / 2 - 0.02, flight1TopY + 0.02, 0];
+          ? [0, flight1TopY / 2, longDim / 2 - landingDepth / 2 - 0.02]
+          : [longDim / 2 - landingDepth / 2 - 0.02, flight1TopY / 2, 0];
         const landingSize: [number, number, number] = alongZ
-          ? [stepWidth * 2 + sideOff * 0.5, 0.06, landingDepth]
-          : [landingDepth, 0.06, stepWidth * 2 + sideOff * 0.5];
-        // Handrail along the outer edge of a flight (wall side), plus newel posts.
+          ? [shortDim - 0.08, flight1TopY, landingDepth]
+          : [landingDepth, flight1TopY, shortDim - 0.08];
         const rail = (sideSign: 1 | -1, dir: 1 | -1, baseY: number, count: number) => {
           const runLen = count * treadAdj;
-          const midAlong = (dir === 1 ? -longDim / 2 + 0.05 : longDim / 2 - 0.05) + dir * runLen / 2;
-          const sideX = sideSign * (sideOff + stepWidth / 2 - 0.03);
+          const midAlong = (dir === 1 ? firstStart : secondStart) + dir * runLen / 2;
+          const sideX = sideSign * (sideOff + stepWidth / 2 - 0.035);
           const rise = count * riser;
           const angle = Math.atan2(rise, runLen);
           const len = Math.hypot(rise, runLen);
@@ -890,42 +872,21 @@ function RoomBlock({
             </group>
           );
         };
-        // Sloped stringer under each flight so the steps read as one structure.
-        const stringer = (sideSign: 1 | -1, dir: 1 | -1, baseY: number, count: number) => {
-          const runLen = count * treadAdj;
-          const midAlong = (dir === 1 ? -longDim / 2 + 0.05 : longDim / 2 - 0.05) + dir * runLen / 2;
-          const rise = count * riser;
-          const angle = Math.atan2(rise, runLen);
-          const len = Math.hypot(rise, runLen);
-          const px = alongZ ? sideSign * sideOff : midAlong;
-          const pz = alongZ ? midAlong : sideSign * sideOff;
-          return (
-            <mesh
-              position={[px, baseY + rise / 2 - 0.06, pz]}
-              rotation={alongZ ? [dir * angle, 0, 0] : [0, 0, -dir * angle]}
-              castShadow
-              receiveShadow
-            >
-              <boxGeometry args={alongZ ? [stepWidth * 0.98, 0.16, len] : [len, 0.16, stepWidth * 0.98]} />
-              <meshStandardMaterial color="#c9bda8" roughness={0.85} />
-            </mesh>
-          );
-        };
         return (
           <group>
-            {/* Flight 1 — runs forward (+) on left side */}
-            {stringer(-1, 1, 0, stepsF1)}
+            {/* Each step is a solid riser with a level tread, not a stack of thin boards. */}
             {renderFlight(-1, 1, 0, stepsF1)}
             {rail(-1, 1, 0, stepsF1)}
-            {/* Mid-landing at far end */}
-            <mesh position={landingPos} castShadow receiveShadow>
-              <boxGeometry args={landingSize} />
-              <meshStandardMaterial color="#8a6a44" roughness={0.6} />
-            </mesh>
-            {/* Flight 2 — runs OPPOSITE direction (-) on right side, starting from landing */}
-            {stringer(1, -1, flight1TopY, stepsF2)}
-            {renderFlight(1, -1, flight1TopY, stepsF2)}
-            {rail(1, -1, flight1TopY, stepsF2)}
+            {switchback && (
+              <>
+                <mesh position={landingPos} castShadow receiveShadow>
+                  <boxGeometry args={landingSize} />
+                  <meshStandardMaterial color="#a48b6d" roughness={0.74} />
+                </mesh>
+                {renderFlight(1, -1, flight1TopY, stepsF2)}
+                {rail(1, -1, flight1TopY, stepsF2)}
+              </>
+            )}
           </group>
         );
       })()}
@@ -957,8 +918,8 @@ function Furniture({ room, w, d, scheme, windowWalls }: { room: RoomRect; w: num
   const stone = <meshStandardMaterial color="#eee7dc" roughness={0.35} metalness={0.05} />;
   const metal = <meshStandardMaterial color="#b8bec7" roughness={0.28} metalness={0.85} />;
   const rugMat = <meshStandardMaterial color={accent} roughness={1} />;
-  const safeW = Math.max(1.2, w * 0.82);
-  const safeD = Math.max(1.2, d * 0.82);
+  const safeW = w * 0.72;
+  const safeD = d * 0.72;
 
   // Pick a solid wall (no door, no window) to mount tall units against, so TV
   // units / cabinets / wardrobes sit flush on the wall and never in front of glass.
@@ -967,6 +928,7 @@ function Furniture({ room, w, d, scheme, windowWalls }: { room: RoomRect; w: num
   const solidSides = order.filter((sd) => sd !== room.doorWall && !windowWalls?.has(sd));
   const backWall: Side = solidSides[0] ?? order.find((sd) => sd !== room.doorWall) ?? "N";
   const wallSpan = backWall === "N" || backWall === "S" ? w : d;
+  const wallClear = Math.max(0, wallSpan - 0.16);
   const wallPos: [number, number, number] =
     backWall === "N" ? [0, 0, -d / 2] : backWall === "S" ? [0, 0, d / 2] : backWall === "W" ? [-w / 2, 0, 0] : [w / 2, 0, 0];
   const wallRotY = backWall === "N" ? 0 : backWall === "S" ? Math.PI : backWall === "W" ? Math.PI / 2 : -Math.PI / 2;
@@ -1028,17 +990,17 @@ function Furniture({ room, w, d, scheme, windowWalls }: { room: RoomRect; w: num
         </group>
         <WallUnit>
           {/* low TV console, back flush against the wall */}
-          <mesh position={[0, 0.26, 0.24]} castShadow receiveShadow>
-            <boxGeometry args={[Math.min(wallSpan * 0.6, 2.1), 0.52, 0.44]} />{darkWood}
+          <mesh position={[0, 0.26, 0.22]} castShadow receiveShadow>
+            <boxGeometry args={[Math.min(wallClear * 0.52, 2.1), 0.52, 0.44]} />{darkWood}
           </mesh>
-          <mesh position={[0, 1.25, 0.04]} castShadow>
+          <mesh position={[0, 1.25, 0.025]} castShadow>
             <boxGeometry args={[Math.min(wallSpan * 0.5, 1.5), 0.86, 0.05]} />
             <meshStandardMaterial color="#15181c" roughness={0.25} metalness={0.4} />
           </mesh>
           {/* tall side cabinet, also on the wall */}
-          <mesh position={[Math.min(wallSpan * 0.38, 1.5), 0.95, 0.2]} castShadow receiveShadow>
+          {wallClear > 1.4 && <mesh position={[Math.min(wallClear / 2 - 0.25, 1.5), 0.95, 0.19]} castShadow receiveShadow>
             <boxGeometry args={[0.5, 1.9, 0.38]} />{wood}
-          </mesh>
+          </mesh>}
         </WallUnit>
         <FloorLamp x={-safeW * 0.42} z={-safeD * 0.3} />
         <Art x={0} z={-safeD * 0.46} rotY={0} wSize={Math.min(0.9, safeW * 0.32)} />
@@ -1102,15 +1064,15 @@ function Furniture({ room, w, d, scheme, windowWalls }: { room: RoomRect; w: num
           {/* splashback ties the worktop to the wall */}
           <mesh position={[0, 1.1, 0.03]}><boxGeometry args={[runW, 0.44, 0.05]} />{stone}</mesh>
           {/* wall cabinets, carried by end panels down to the splashback so they never float */}
-          <mesh position={[0, 1.67, 0.19]} castShadow><boxGeometry args={[upperW, 0.7, 0.36]} />{wood}</mesh>
+          <mesh position={[0, 1.67, 0.18]} castShadow><boxGeometry args={[upperW, 0.7, 0.36]} />{wood}</mesh>
           {[-1, 1].map((s) => (
-            <mesh key={s} position={[s * upperW / 2, 1.4, 0.19]} castShadow>
+            <mesh key={s} position={[s * upperW / 2, 1.4, 0.18]} castShadow>
               <boxGeometry args={[0.04, 1.24, 0.36]} />{wood}
             </mesh>
           ))}
           {/* tall pantry at one end, standing on the floor */}
-          {wallSpan > 3 && (
-            <mesh position={[runW / 2 + 0.32, 1.05, 0.3]} castShadow receiveShadow>
+          {wallClear > runW + 0.68 && (
+            <mesh position={[Math.min(runW / 2 + 0.32, wallClear / 2 - 0.3), 1.05, 0.29]} castShadow receiveShadow>
               <boxGeometry args={[0.6, 2.1, 0.58]} />{wood}
             </mesh>
           )}
@@ -1162,7 +1124,9 @@ function Furniture({ room, w, d, scheme, windowWalls }: { room: RoomRect; w: num
           <mesh position={[0, 0.24, 0]} castShadow><cylinderGeometry args={[0.05, 0.05, 0.42, 10]} />{metal}</mesh>
           <mesh position={[0, 0.72, 0.18]} rotation={[0.18, 0, 0]} castShadow><boxGeometry args={[0.4, 0.44, 0.05]} />{fabric}</mesh>
         </group>
-        <mesh position={[safeW * 0.34, 0.9, safeD * 0.2]} castShadow><boxGeometry args={[0.3, 1.8, safeD * 0.4]} />{wood}</mesh>
+         <WallUnit>
+           <mesh position={[Math.max(0, wallClear / 2 - 0.2), 0.9, 0.2]} castShadow receiveShadow><boxGeometry args={[0.4, 1.8, 0.4]} />{wood}</mesh>
+         </WallUnit>
         <Art x={0} z={-safeD * 0.46} rotY={0} wSize={0.6} />
       </group>
     );
@@ -1170,9 +1134,11 @@ function Furniture({ room, w, d, scheme, windowWalls }: { room: RoomRect; w: num
   if (room.type === "pooja") {
     return (
       <group>
-        <mesh position={[0, 0.45, -safeD * 0.3]} castShadow receiveShadow><boxGeometry args={[safeW * 0.52, 0.9, 0.3]} />{darkWood}</mesh>
-        <mesh position={[0, 1.05, -safeD * 0.3]}><boxGeometry args={[safeW * 0.36, 0.3, 0.08]} /><meshStandardMaterial color="#e2b661" emissive="#e2a13a" emissiveIntensity={0.5} metalness={0.6} roughness={0.4} /></mesh>
-        <pointLight position={[0, 1.3, -safeD * 0.2]} intensity={0.5} distance={2} color="#ffcf8a" />
+        <WallUnit>
+          <mesh position={[0, 0.45, 0.15]} castShadow receiveShadow><boxGeometry args={[Math.min(wallClear * 0.52, 1.3), 0.9, 0.3]} />{darkWood}</mesh>
+          <mesh position={[0, 1.05, 0.05]}><boxGeometry args={[Math.min(wallClear * 0.36, 1), 0.3, 0.1]} /><meshStandardMaterial color="#e2b661" emissive="#e2a13a" emissiveIntensity={0.5} metalness={0.6} roughness={0.4} /></mesh>
+          <pointLight position={[0, 1.3, 0.2]} intensity={0.5} distance={2} color="#ffcf8a" />
+        </WallUnit>
       </group>
     );
   }
@@ -1187,7 +1153,7 @@ function Furniture({ room, w, d, scheme, windowWalls }: { room: RoomRect; w: num
           <mesh position={[-wallSpan * 0.18, 0.95, 0.27]} castShadow><cylinderGeometry args={[0.17, 0.19, 0.12, 24]} /><meshStandardMaterial color="#ffffff" roughness={0.2} /></mesh>
           {/* mirror + tall storage cupboard, both mounted on the wall face */}
           <mesh position={[-wallSpan * 0.18, 1.6, 0.03]}><boxGeometry args={[vanW * 0.8, 0.8, 0.03]} /><meshStandardMaterial color="#dfe8ee" roughness={0.05} metalness={0.9} /></mesh>
-          <mesh position={[wallSpan * 0.28, 0.95, 0.2]} castShadow receiveShadow><boxGeometry args={[0.42, 1.9, 0.38]} />{wood}</mesh>
+          {wallClear > 1.2 && <mesh position={[Math.min(wallSpan * 0.28, wallClear / 2 - 0.21), 0.95, 0.19]} castShadow receiveShadow><boxGeometry args={[0.42, 1.9, 0.38]} />{wood}</mesh>}
           {/* WC against the same wall */}
           <group position={[wallSpan * 0.03, 0, 0.3]}>
             <mesh position={[0, 0.2, 0]} castShadow><cylinderGeometry args={[0.2, 0.18, 0.4, 20]} /><meshStandardMaterial color="#ffffff" roughness={0.15} /></mesh>
@@ -1375,7 +1341,7 @@ function ElevationFeatures({
     // Visible in "All" view and in the balcony floor's own floor-wise view.
     if (!allFloors && visibleFloor !== spec.plate.floor) return null;
     const { isNS, plate, level, spanFt, depthFt, doorSpanFt } = spec;
-    const baseY = allFloors ? level * FLOOR_HEIGHT * FT_TO_M : 0;
+    const baseY = level * FLOOR_HEIGHT * FT_TO_M;
 
     // offset = depth/2 → the slab's inner edge sits exactly on the wall plane.
     const feat = sidePosition(variation, plate, front, depthFt / 2, spanFt, depthFt);
@@ -2579,7 +2545,7 @@ export function ModelViewer3D({
               <FloorMesh
                 key={plate.floor}
                 plate={plate}
-                baseY={interior || visibleFloor === "all" ? baseYs[i] : 0}
+                baseY={baseYs[i]}
                 variation={variation}
                 planMode={planMode}
                 kitchenOpen={kitchenOpen}
@@ -2613,6 +2579,7 @@ export function ModelViewer3D({
 
           ) : (
             <OrbitControls
+              target={[0, visibleFloor === "all" ? topY * 0.38 : (baseYs[visibleFloor] ?? 0) + FLOOR_HEIGHT * FT_TO_M * 0.4, 0]}
               enablePan={false}
               autoRotate={autoRotate}
               autoRotateSpeed={0.45}
