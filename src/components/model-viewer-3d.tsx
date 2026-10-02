@@ -814,7 +814,7 @@ function RoomBlock({
         const switchback = shortDim >= 1.8;
         const landingDepth = switchback ? Math.min(0.7, longDim * 0.26) : 0;
         const run = longDim - landingDepth - 0.12;
-        const stepsPerFlight = Math.max(5, Math.ceil(totalRise / (switchback ? 0.36 : 0.18)));
+        const stepsPerFlight = Math.max(5, Math.ceil(totalRise / (switchback ? 0.34 : 0.18)));
         const stepsF1 = stepsPerFlight;
         const stepsF2 = switchback ? stepsPerFlight : 0;
         const riser = totalRise / (stepsF1 + stepsF2);
