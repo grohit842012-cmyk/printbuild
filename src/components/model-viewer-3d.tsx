@@ -729,7 +729,7 @@ function StairGuard({
         const t = i / panelCount;
         return (
           <mesh key={`post-${side}-${i}`} position={at(t, heightAt(t) + 0.49)} castShadow>
-            <boxGeometry args={alongZ ? [0.044, 0.98, 0.044] : [0.044, 0.98, 0.044]} />
+            <boxGeometry args={[0.044, 0.98, 0.044]} />
             <meshStandardMaterial color={finish} metalness={0.42} roughness={0.36} />
           </mesh>
         );
