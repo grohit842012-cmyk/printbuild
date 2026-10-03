@@ -622,7 +622,7 @@ function FloorMesh({
         </group>
       ))}
       {plate.rooms.map((r, i) => (
-        <RoomBlock key={i} room={r} plate={plate} planMode={planMode} kitchenOpen={kitchenOpen} timeOfDay={timeOfDay} showFurniture={showFurniture} scheme={scheme} interior={interior} doorsOpen={doorsOpen} />
+        <RoomBlock key={i} room={r} plate={plate} planMode={planMode} kitchenOpen={kitchenOpen} timeOfDay={timeOfDay} showFurniture={showFurniture} scheme={scheme} variation={variation} interior={interior} doorsOpen={doorsOpen} />
       ))}
     </group>
   );
@@ -680,9 +680,67 @@ function TerraceBridges({ lower, upper, baseY, variation }: { lower: FloorPlate;
   );
 }
 
+/** Guard panels follow the stair pitch, with posts seated on the carriage and a continuous graspable cap. */
+function StairGuard({
+  alongZ, side, sideOffset, dir, start, run, baseY, rise, finish, glass,
+}: {
+  alongZ: boolean; side: -1 | 1; sideOffset: number; dir: 1 | -1;
+  start: number; run: number; baseY: number; rise: number; finish: string; glass: string;
+}) {
+  const panelCount = Math.max(1, Math.ceil(run / 0.62));
+  const heightAt = (t: number) => baseY + rise * t;
+  const at = (t: number, height: number): [number, number, number] => {
+    const along = start + dir * run * t;
+    return alongZ ? [sideOffset, height, along] : [along, height, sideOffset];
+  };
+  const bar = (height: number, radius: number, key: string) => {
+    const a = new THREE.Vector3(...at(0, heightAt(0) + height));
+    const b = new THREE.Vector3(...at(1, heightAt(1) + height));
+    const delta = b.clone().sub(a);
+    return (
+      <mesh key={key} position={a.clone().add(b).multiplyScalar(0.5)} quaternion={new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta.clone().normalize())} castShadow>
+        <cylinderGeometry args={[radius, radius, delta.length(), 10]} />
+        <meshStandardMaterial color={finish} metalness={0.42} roughness={0.36} />
+      </mesh>
+    );
+  };
+  return (
+    <group>
+      {bar(0.98, 0.028, "handrail")}
+      {bar(0.11, 0.013, "base-rail")}
+      {Array.from({ length: panelCount }, (_, i) => {
+        const t0 = i / panelCount;
+        const t1 = (i + 1) / panelCount;
+        const low0 = at(t0, heightAt(t0) + 0.14);
+        const low1 = at(t1, heightAt(t1) + 0.14);
+        const high0 = at(t0, heightAt(t0) + 0.9);
+        const high1 = at(t1, heightAt(t1) + 0.9);
+        const positions = [...low0, ...low1, ...high0, ...high0, ...low1, ...high1];
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+        geometry.computeVertexNormals();
+        return (
+          <mesh key={`infill-${side}-${i}`} geometry={geometry}>
+            <meshPhysicalMaterial color={glass} side={THREE.DoubleSide} transparent opacity={0.45} depthWrite={false} metalness={0.05} roughness={0.18} />
+          </mesh>
+        );
+      })}
+      {Array.from({ length: panelCount + 1 }, (_, i) => {
+        const t = i / panelCount;
+        return (
+          <mesh key={`post-${side}-${i}`} position={at(t, heightAt(t) + 0.49)} castShadow>
+            <boxGeometry args={[0.044, 0.98, 0.044]} />
+            <meshStandardMaterial color={finish} metalness={0.42} roughness={0.36} />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+}
+
 function RoomBlock({
-  room, plate, planMode, kitchenOpen, timeOfDay, showFurniture, scheme, interior = false, doorsOpen = true,
-}: { room: RoomRect; plate: FloorPlate; planMode: string; kitchenOpen: boolean; timeOfDay: "day" | "night"; showFurniture: boolean; scheme: InteriorScheme; interior?: boolean; doorsOpen?: boolean }) {
+  room, plate, planMode, kitchenOpen, timeOfDay, showFurniture, scheme, variation, interior = false, doorsOpen = true,
+}: { room: RoomRect; plate: FloorPlate; planMode: string; kitchenOpen: boolean; timeOfDay: "day" | "night"; showFurniture: boolean; scheme: InteriorScheme; variation: Variation; interior?: boolean; doorsOpen?: boolean }) {
   // Which of the room's walls carry a window — furniture never backs onto one.
   const windowWalls = new Set<"N" | "S" | "E" | "W">();
   for (const o of plate.openings) {
@@ -851,32 +909,30 @@ function RoomBlock({
         const landingSize: [number, number, number] = alongZ
           ? [shortDim - 0.08, flight1TopY, landingDepth]
           : [landingDepth, flight1TopY, shortDim - 0.08];
-        const rail = (sideSign: 1 | -1, dir: 1 | -1, baseY: number, count: number) => {
-          const runLen = count * treadAdj;
-          const midAlong = (dir === 1 ? firstStart : secondStart) + dir * runLen / 2;
-          const sideX = sideSign * (sideOff + stepWidth / 2 - 0.035);
-          const rise = count * riser;
-          const angle = Math.atan2(rise, runLen);
-          const len = Math.hypot(rise, runLen);
-          const px = alongZ ? sideX : midAlong;
-          const pz = alongZ ? midAlong : sideX;
-          return (
-            <group position={[px, baseY + rise / 2 + 0.92, pz]}>
-              <mesh
-                rotation={alongZ ? [dir * angle, 0, 0] : [0, 0, -dir * angle]}
-                castShadow
-              >
-                <boxGeometry args={alongZ ? [0.05, 0.05, len] : [len, 0.05, 0.05]} />
-                <meshStandardMaterial color="#4e3524" roughness={0.5} />
-              </mesh>
-            </group>
-          );
-        };
+        const exterior = paletteFor(variation);
+        const railFinish = `#${new THREE.Color(exterior.trim).lerp(new THREE.Color(exterior.wall), 0.42).getHexString()}`;
+        const railGlass = `#${new THREE.Color("#b9d2d9").lerp(new THREE.Color(exterior.wall), 0.16).getHexString()}`;
+        const guards = (flightSide: -1 | 1, dir: 1 | -1, start: number, floorY: number, count: number) =>
+          ([-1, 1] as const).map((edge) => (
+            <StairGuard
+              key={`guard-${flightSide}-${edge}`}
+              alongZ={alongZ}
+              side={edge}
+              sideOffset={flightSide * sideOff + edge * (stepWidth / 2 - 0.035)}
+              dir={dir}
+              start={start}
+              run={count * treadAdj}
+              baseY={floorY}
+              rise={count * riser}
+              finish={railFinish}
+              glass={railGlass}
+            />
+          ));
         return (
           <group>
             {/* Each step is a solid riser with a level tread, not a stack of thin boards. */}
             {renderFlight(-1, 1, 0, stepsF1)}
-            {rail(-1, 1, 0, stepsF1)}
+            {guards(-1, 1, firstStart, 0, stepsF1)}
             {switchback && (
               <>
                 <mesh position={landingPos} castShadow receiveShadow>
@@ -884,7 +940,7 @@ function RoomBlock({
                   <meshStandardMaterial color="#a48b6d" roughness={0.74} />
                 </mesh>
                 {renderFlight(1, -1, flight1TopY, stepsF2)}
-                {rail(1, -1, flight1TopY, stepsF2)}
+                {guards(1, -1, secondStart, flight1TopY, stepsF2)}
               </>
             )}
           </group>
