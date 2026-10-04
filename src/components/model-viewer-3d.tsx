@@ -823,7 +823,7 @@ function RoomBlock({
           <meshStandardMaterial color={scheme.accentWall} map={scheme.wallMap ?? undefined} roughness={0.95} />
         </mesh>
       )}
-      {showFurniture && <Furniture room={room} w={w} d={d} scheme={scheme} windowWalls={windowWalls} />}
+      {showFurniture && <FitInsideRoom w={w} d={d}><Furniture room={room} w={w} d={d} scheme={scheme} windowWalls={windowWalls} /></FitInsideRoom>}
       {lit && !["stairs", "lift", "parking"].includes(room.type) && (
         <>
           {/* Warm ceiling downlight */}
@@ -965,6 +965,48 @@ function RoomBlock({
   );
 }
 
+/** Inner face of a room wall, measured from the room's edge line (m). */
+const WALL_FACE = WALL_THICKNESS * 0.5 * FT_TO_M + 0.01;
+
+/** Hard guarantee: every furniture piece is pushed (and if needed shrunk)
+ * so it sits fully inside the room's inner wall faces — nothing pokes out. */
+function FitInsideRoom({ w, d, children }: { w: number; d: number; children: React.ReactNode }) {
+  const ref = useRef<THREE.Group>(null);
+  useLayoutEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const minX = -w / 2 + WALL_FACE, maxX = w / 2 - WALL_FACE;
+    const minZ = -d / 2 + WALL_FACE, maxZ = d / 2 - WALL_FACE;
+    const inv = new THREE.Matrix4();
+    const box = new THREE.Box3();
+    const measure = (o: THREE.Object3D) => {
+      root.updateWorldMatrix(true, true);
+      inv.copy(root.matrixWorld).invert();
+      box.makeEmpty();
+      o.traverse((c) => {
+        const m = c as THREE.Mesh;
+        if (!m.isMesh || !m.geometry) return;
+        if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+        const b = m.geometry.boundingBox!.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
+        box.union(b);
+      });
+      return box;
+    };
+    const pieces = root.children[0]?.children ?? [];
+    for (const piece of pieces) {
+      let b = measure(piece);
+      if (b.isEmpty()) continue;
+      const s = Math.min(1, (maxX - minX) / Math.max(1e-3, b.max.x - b.min.x), (maxZ - minZ) / Math.max(1e-3, b.max.z - b.min.z));
+      if (s < 1) { piece.scale.set(piece.scale.x * s, piece.scale.y, piece.scale.z * s); b = measure(piece); }
+      const dx = b.min.x < minX ? minX - b.min.x : b.max.x > maxX ? maxX - b.max.x : 0;
+      const dz = b.min.z < minZ ? minZ - b.min.z : b.max.z > maxZ ? maxZ - b.max.z : 0;
+      piece.position.x += dx;
+      piece.position.z += dz;
+    }
+  }, [w, d, children]);
+  return <group ref={ref}>{children}</group>;
+}
+
 function Furniture({ room, w, d, scheme, windowWalls }: { room: RoomRect; w: number; d: number; scheme?: InteriorScheme; windowWalls?: Set<"N" | "S" | "E" | "W"> }) {
   if (["stairs", "lift", "parking", "courtyard", "utility"].includes(room.type)) return null;
   const accent = scheme?.accentWall ?? "#8a6a4a";
@@ -984,9 +1026,9 @@ function Furniture({ room, w, d, scheme, windowWalls }: { room: RoomRect; w: num
   const solidSides = order.filter((sd) => sd !== room.doorWall && !windowWalls?.has(sd));
   const backWall: Side = solidSides[0] ?? order.find((sd) => sd !== room.doorWall) ?? "N";
   const wallSpan = backWall === "N" || backWall === "S" ? w : d;
-  const wallClear = Math.max(0, wallSpan - 0.16);
+  const wallClear = Math.max(0, wallSpan - 2 * WALL_FACE - 0.04);
   const wallPos: [number, number, number] =
-    backWall === "N" ? [0, 0, -d / 2] : backWall === "S" ? [0, 0, d / 2] : backWall === "W" ? [-w / 2, 0, 0] : [w / 2, 0, 0];
+    backWall === "N" ? [0, 0, -d / 2 + WALL_FACE] : backWall === "S" ? [0, 0, d / 2 - WALL_FACE] : backWall === "W" ? [-w / 2 + WALL_FACE, 0, 0] : [w / 2 - WALL_FACE, 0, 0];
   const wallRotY = backWall === "N" ? 0 : backWall === "S" ? Math.PI : backWall === "W" ? Math.PI / 2 : -Math.PI / 2;
   /** Children are drawn with +z pointing into the room; z=0 is the wall face. */
   const WallUnit = ({ children }: { children: React.ReactNode }) => (
@@ -1050,7 +1092,7 @@ function Furniture({ room, w, d, scheme, windowWalls }: { room: RoomRect; w: num
             <boxGeometry args={[Math.min(wallClear * 0.52, 2.1), 0.52, 0.44]} />{darkWood}
           </mesh>
           <mesh position={[0, 1.25, 0.025]} castShadow>
-            <boxGeometry args={[Math.min(wallSpan * 0.5, 1.5), 0.86, 0.05]} />
+            <boxGeometry args={[Math.min(wallClear * 0.5, 1.5), 0.86, 0.05]} />
             <meshStandardMaterial color="#15181c" roughness={0.25} metalness={0.4} />
           </mesh>
           {/* tall side cabinet, also on the wall */}
@@ -1096,7 +1138,7 @@ function Furniture({ room, w, d, scheme, windowWalls }: { room: RoomRect; w: num
         <WallUnit>
           {/* wardrobe — full height, flush to a solid wall */}
           <mesh position={[0, 1.1, 0.3]} castShadow receiveShadow>
-            <boxGeometry args={[Math.min(wallSpan * 0.55, 1.9), 2.2, 0.6]} />{wood}
+            <boxGeometry args={[Math.min(wallClear * 0.55, 1.9), 2.2, 0.6]} />{wood}
           </mesh>
           {[-1, 1].map((s2) => (
             <mesh key={s2} position={[s2 * 0.06, 1.1, 0.61]}>
@@ -1109,8 +1151,8 @@ function Furniture({ room, w, d, scheme, windowWalls }: { room: RoomRect; w: num
     );
   }
   if (room.type === "kitchen") {
-    const runW = Math.min(wallSpan * 0.8, 3.2);
-    const upperW = Math.min(wallSpan * 0.62, 2.4);
+    const runW = Math.min(wallClear * 0.8, 3.2);
+    const upperW = Math.min(wallClear * 0.62, 2.4);
     return (
       <group>
         {/* run of base units with a stone worktop */}
@@ -1199,7 +1241,7 @@ function Furniture({ room, w, d, scheme, windowWalls }: { room: RoomRect; w: num
     );
   }
   if (room.type === "bath") {
-    const vanW = Math.min(wallSpan * 0.5, 1.0);
+    const vanW = Math.min(wallClear * 0.4, 1.0);
     return (
       <group>
         <WallUnit>
