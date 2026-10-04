@@ -168,15 +168,15 @@ function ensureVerticalCoreInsideUpperPlates(
  * nothing pokes outside the walls. Rooms that get crushed are dropped. */
 const MAX_CANTILEVER = 2.5; // ft of allowed overhang on any side
 
-function supportUpperPlates(plates: FloorPlate[]): FloorPlate[] {
+function supportUpperPlates(plates: FloorPlate[], overhang = MAX_CANTILEVER): FloorPlate[] {
   if (plates.length <= 1) return plates;
   for (let i = 1; i < plates.length; i++) {
     const below = plates[i - 1];
     const p = plates[i];
-    const minX = below.x - MAX_CANTILEVER;
-    const minY = below.y - MAX_CANTILEVER;
-    const maxX = below.x + below.w + MAX_CANTILEVER;
-    const maxY = below.y + below.h + MAX_CANTILEVER;
+    const minX = below.x - overhang;
+    const minY = below.y - overhang;
+    const maxX = below.x + below.w + overhang;
+    const maxY = below.y + below.h + overhang;
 
     const nx = Math.max(p.x, minX);
     const ny = Math.max(p.y, minY);
@@ -1513,7 +1513,7 @@ export function generateVariations(
       }
     }
 
-    supportUpperPlates(plates);
+    supportUpperPlates(plates, massingStyle === "cantilever-front" ? MAX_CANTILEVER : 0);
     ensureVerticalCoreInsideUpperPlates(plates, spec.plot.widthFt, spec.plot.depthFt);
 
     const allRooms = plates.flatMap((p) => p.rooms);
@@ -1556,8 +1556,17 @@ export function generateVariations(
     const candidates = alignsWithEntrance ? frontBackCorners[entranceDir] : CHAMFER_CORNERS;
     const chamferCorner = candidates[i % candidates.length];
     for (const p of plates) {
-      p.chamfer = chamfer || (massingStyle === "split-block" || massingStyle === "jaali-court" ? Math.min(5, sideAspect * 0.12) : 0);
+      const wanted = chamfer || (massingStyle === "split-block" || massingStyle === "jaali-court" ? Math.min(5, sideAspect * 0.12) : 0);
       p.chamferCorner = chamferCorner;
+      // Never let the corner cut slice through a room: the cut triangle must
+      // stay clear of every room's nearest corner (dx + dy distance).
+      let safe = wanted;
+      for (const r of p.rooms) {
+        const dx = chamferCorner.includes("E") ? p.x + p.w - (r.x + r.w) : r.x - p.x;
+        const dy = chamferCorner.includes("N") ? r.y - p.y : p.y + p.h - (r.y + r.h);
+        safe = Math.min(safe, Math.max(0, dx) + Math.max(0, dy) - 0.3);
+      }
+      p.chamfer = Math.max(0, safe);
     }
 
     // Parking lives inside the plot. When stilt-parking is enabled, parking
