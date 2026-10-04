@@ -59,9 +59,8 @@ export type PlanType = "compact-box" | "wide-box" | "l-shape" | "u-shape" | "cou
 type MassingStyle = NonNullable<Variation["massingStyle"]>;
 
 const MASSING_STYLES: MassingStyle[] = [
-  "butterfly-pavilion",
-  "folded-butterfly",
   "terrace-pavilion",
+  "pergola-terrace",
   "courtyard-cut",
   "cantilever-front",
   "stepped-terrace",
