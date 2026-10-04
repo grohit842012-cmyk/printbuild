@@ -1568,6 +1568,9 @@ export function generateVariations(
       }
       p.chamfer = Math.max(0, safe);
     }
+    // One consistent cut on every floor so walls stack vertically.
+    const sharedCut = Math.min(...plates.map((p) => p.chamfer));
+    for (const p of plates) p.chamfer = sharedCut;
 
     // Parking lives inside the plot. When stilt-parking is enabled, parking
     // is a room on the ground floor instead of a separate strip.
