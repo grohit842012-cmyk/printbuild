@@ -7,3 +7,4 @@
 - [x] Add cinematic construction detail, street context, richer planting, and compact stairs
 - [x] Keep upper-floor previews elevated, show clearly shaped stairs, and mount every cabinet flush inside the room walls
 - [x] Shape stair railings as pitched barriers with posts and match their finishes to each house exterior
+- [x] Remove butterfly roofs and keep every floor stacked squarely on the floor below
