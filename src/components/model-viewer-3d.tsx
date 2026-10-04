@@ -1381,7 +1381,7 @@ function ElevationFeatures({
 }: { variation: Variation; topY: number; visibleFloor?: "all" | number; showBalcony?: boolean }) {
   const top = variation.plates[variation.plates.length - 1];
   const palette = paletteFor(variation);
-  const massing = variation.massingStyle ?? "pergola-terrace";
+  const massing = noButterfly(variation.massingStyle ?? "pergola-terrace");
   const front = entranceWall(variation);
   const railMat = <meshPhysicalMaterial color="#bcdcf2" transmission={0.6} opacity={0.45} transparent roughness={0.08} metalness={0.2} />;
   const trimMat = <meshStandardMaterial color={palette.trim} roughness={0.7} />;
@@ -1682,7 +1682,7 @@ function Roof({ variation, topY }: { variation: Variation; topY: number }) {
   const center: [number, number, number] = [sx, topY, sz];
   const palette = paletteFor(variation);
   const TRIM = palette.trim;
-  const massing = variation.massingStyle ?? "pergola-terrace";
+  const massing = noButterfly(variation.massingStyle ?? "pergola-terrace");
   const roofKind = variation.roofType === "sloped" || massing === "gabled-house" ? "tile" : massing.includes("butterfly") || massing.includes("slope") ? "seam" : "membrane";
   const roofMap = roofTexture(roofKind, palette.roof);
 
@@ -1702,7 +1702,7 @@ function Roof({ variation, topY }: { variation: Variation; topY: number }) {
     );
   }
 
-  if (massing === "folded-butterfly") {
+  if ((massing as string) === "folded-butterfly") {
     const lift = Math.min(w, d) * 0.24;
     return (
       <group position={center}>
@@ -1766,7 +1766,7 @@ function Roof({ variation, topY }: { variation: Variation; topY: number }) {
     );
   }
 
-  if (massing === "butterfly-pavilion") {
+  if ((massing as string) === "butterfly-pavilion") {
     const lift = Math.min(w, d) * 0.22;
     // Solid parapet wall closes the gap between the top floor and the V so
     // you never see interior from outside. Gable-end walls seal the ±X sides.
@@ -2652,4 +2652,9 @@ export function ModelViewer3D({
       </Canvas>
     </div>
   );
+}
+
+/** Butterfly roofs are retired: older saved houses render as a terrace pavilion. */
+function noButterfly(m: NonNullable<Variation["massingStyle"]>): NonNullable<Variation["massingStyle"]> {
+  return m === "butterfly-pavilion" || m === "folded-butterfly" ? "terrace-pavilion" : m;
 }

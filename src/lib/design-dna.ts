@@ -30,7 +30,7 @@ const MASSING = [
   "floating box on a stone plinth",
   "gabled longhouse",
   "monopitch wedge",
-  "butterfly-roof pavilion",
+  "flat-roof pavilion with deep eaves",
   "podium with lightweight upper",
 ];
 
@@ -56,7 +56,7 @@ const ROOF = [
   "flat parapet roof",
   "single mono-pitch roof",
   "asymmetric gable",
-  "butterfly (inverted V) roof",
+  "hipped roof with clay tiles",
   "sawtooth clerestory roof",
   "terraced roof with sky garden",
   "pergola-topped roof deck",
