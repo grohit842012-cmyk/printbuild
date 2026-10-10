@@ -15,6 +15,8 @@ import {
   roofTexture,
   type InteriorScheme,
 } from "@/lib/interior-materials";
+import { furnitureWallFor, openingWall, reserveFurnitureWalls } from "@/lib/room-geometry";
+import { facadeRelief } from "@/lib/facade-relief";
 import { FirstPersonRig, TouchJoystick, type Collider, type MoveInput, type Ramp } from "@/components/interior-controls";
 
 
@@ -123,8 +125,6 @@ const BALCONY_WIDE: Record<string, number> = {
   "jaali-court": 0.9,
   "split-block": 0.75,
   "pergola-terrace": 0.9,
-  "butterfly-pavilion": 0.85,
-  "folded-butterfly": 0.85,
   "mono-slope-courtyard": 0.85,
   "terrace-pavilion": 0.85,
   "courtyard-cut": 0.8,
@@ -180,6 +180,7 @@ function PerimeterWalls({ plate, variation, timeOfDay = "day", showBalcony = tru
             ? concreteTexture(WALL_COLOR, [2, 1.4])
             : plasterTexture(WALL_COLOR, [2.6, 1.8], 20);
 
+  const relief = facadeRelief(variation.seed);
   const tol = 0.6;
   const byWall: Record<"N" | "E" | "S" | "W", { o: Opening; isDoor: boolean; a: number; b: number }[]> = {
     N: [], E: [], S: [], W: [],
@@ -226,7 +227,8 @@ function PerimeterWalls({ plate, variation, timeOfDay = "day", showBalcony = tru
           }
         : null;
     if (balGap && balGap.b - balGap.a > 1) cuts.push(balGap);
-    const solid = subtractOpenings(0, length, cuts);
+    const radius = plate.chamfer > 0.05 ? 0 : Math.min(plate.cornerRadius, plate.w * 0.18, plate.h * 0.18);
+    const solid = subtractOpenings(radius, length - radius, cuts);
     if (balGap && balGap.b - balGap.a > 1) {
       // Lintel above the sliding doors so the wall reads as continuous.
       const gapLen = (balGap.b - balGap.a) * FT_TO_M;
@@ -255,7 +257,7 @@ function PerimeterWalls({ plate, variation, timeOfDay = "day", showBalcony = tru
       segments.push(
         <mesh key={`w${key++}`} position={[lx, h / 2, lz]} castShadow receiveShadow>
           <boxGeometry args={args} />
-          <meshStandardMaterial color={WALL_COLOR} map={facadeMap ?? undefined} roughness={palette.material === "glass" ? 0.18 : 0.92} metalness={palette.material === "corten" ? 0.35 : 0.02} />
+          <meshStandardMaterial color={WALL_COLOR} map={facadeMap ?? undefined} bumpMap={relief} bumpScale={0.024} roughness={palette.material === "glass" ? 0.18 : 0.92} metalness={palette.material === "corten" ? 0.35 : 0.02} />
         </mesh>,
       );
     }
@@ -270,7 +272,7 @@ function PerimeterWalls({ plate, variation, timeOfDay = "day", showBalcony = tru
         segments.push(
           <mesh key={`l${key++}`} position={[lx, doorH + lintelH / 2, lz]} castShadow receiveShadow>
             <boxGeometry args={lintelArgs} />
-            <meshStandardMaterial color={WALL_COLOR} map={facadeMap ?? undefined} roughness={palette.material === "glass" ? 0.18 : 0.92} metalness={palette.material === "corten" ? 0.35 : 0.02} />
+            <meshStandardMaterial color={WALL_COLOR} map={facadeMap ?? undefined} bumpMap={relief} bumpScale={0.024} roughness={palette.material === "glass" ? 0.18 : 0.92} metalness={palette.material === "corten" ? 0.35 : 0.02} />
           </mesh>,
         );
         // door frame trim
@@ -337,7 +339,7 @@ function PerimeterWalls({ plate, variation, timeOfDay = "day", showBalcony = tru
         segments.push(
           <mesh key={`s${key++}`} position={[lx, sillH / 2, lz]} castShadow receiveShadow>
             <boxGeometry args={sillArgs} />
-            <meshStandardMaterial color={WALL_COLOR} map={facadeMap ?? undefined} roughness={palette.material === "glass" ? 0.18 : 0.92} metalness={palette.material === "corten" ? 0.35 : 0.02} />
+            <meshStandardMaterial color={WALL_COLOR} map={facadeMap ?? undefined} bumpMap={relief} bumpScale={0.024} roughness={palette.material === "glass" ? 0.18 : 0.92} metalness={palette.material === "corten" ? 0.35 : 0.02} />
           </mesh>,
         );
         // sill band (trim)
@@ -352,7 +354,7 @@ function PerimeterWalls({ plate, variation, timeOfDay = "day", showBalcony = tru
         segments.push(
           <mesh key={`li${key++}`} position={[lx, winTop + lintelH / 2, lz]} castShadow receiveShadow>
             <boxGeometry args={lintelArgs} />
-            <meshStandardMaterial color={WALL_COLOR} map={facadeMap ?? undefined} roughness={palette.material === "glass" ? 0.18 : 0.92} metalness={palette.material === "corten" ? 0.35 : 0.02} />
+            <meshStandardMaterial color={WALL_COLOR} map={facadeMap ?? undefined} bumpMap={relief} bumpScale={0.024} roughness={palette.material === "glass" ? 0.18 : 0.92} metalness={palette.material === "corten" ? 0.35 : 0.02} />
           </mesh>,
         );
         // top trim under lintel
@@ -429,7 +431,7 @@ function ExteriorArchitecturalDetails({ plate, variation }: { plate: FloorPlate;
   const w = plate.w * FT_TO_M;
   const d = plate.h * FT_TO_M;
   const h = FLOOR_HEIGHT * FT_TO_M;
-  const isGround = plate.floor === 0;
+  const isGround = plate.floor === 1;
   const entry = isGround ? plate.entranceDoor : undefined;
   const cx = plate.x + plate.w / 2;
   const cz = plate.y + plate.h / 2;
@@ -592,10 +594,10 @@ function FloorMesh({
     const w = plate.w * FT_TO_M;
     const d = plate.h * FT_TO_M;
     return [
-      { x: -w / 2 + r, z: -d / 2 + r, q: 0 },
-      { x: w / 2 - r, z: -d / 2 + r, q: 1 },
-      { x: w / 2 - r, z: d / 2 - r, q: 2 },
-      { x: -w / 2 + r, z: d / 2 - r, q: 3 },
+      { x: -w / 2 + r, z: -d / 2 + r, q: Math.PI },
+      { x: w / 2 - r, z: -d / 2 + r, q: Math.PI / 2 },
+      { x: w / 2 - r, z: d / 2 - r, q: 0 },
+      { x: -w / 2 + r, z: d / 2 - r, q: -Math.PI / 2 },
     ];
   }, [plate.chamfer, plate.cornerRadius, plate.h, plate.w]);
   return (
@@ -616,8 +618,8 @@ function FloorMesh({
       {curvedCorners.map((c, i) => (
         <group key={`curve-${i}`} position={[c.x, (FLOOR_HEIGHT * FT_TO_M) / 2, c.z]}>
           <mesh castShadow receiveShadow>
-            <cylinderGeometry args={[Math.max(0.12, plate.cornerRadius * FT_TO_M * 0.82), Math.max(0.12, plate.cornerRadius * FT_TO_M * 0.82), FLOOR_HEIGHT * FT_TO_M, 24, 1, false, c.q * Math.PI / 2, Math.PI / 2]} />
-            <meshStandardMaterial color="#f6efe2" roughness={0.86} />
+            <cylinderGeometry args={[plate.cornerRadius * FT_TO_M, plate.cornerRadius * FT_TO_M, FLOOR_HEIGHT * FT_TO_M, 32, 1, true, c.q, Math.PI / 2]} />
+            <meshStandardMaterial color={paletteFor(variation).wall} side={THREE.DoubleSide} roughness={0.86} />
           </mesh>
         </group>
       ))}
@@ -744,7 +746,6 @@ function RoomBlock({
   // Which of the room's walls carry a window — furniture never backs onto one.
   const windowWalls = new Set<"N" | "S" | "E" | "W">();
   for (const o of plate.openings) {
-    if (o.kind === "door") continue;
     const ox1 = Math.min(o.x1, o.x2), ox2 = Math.max(o.x1, o.x2);
     const oy1 = Math.min(o.y1, o.y2), oy2 = Math.max(o.y1, o.y2);
     const tol = 0.6;
@@ -814,16 +815,16 @@ function RoomBlock({
         </group>
       )}
       {!open && room.type !== "stairs" && room.type !== "lift" && room.type !== "parking" && (
-        <RoomWalls w={w} d={d} h={h} room={room} scheme={scheme} doorsOpen={doorsOpen} />
+        <RoomWalls w={w} d={d} h={h} room={room} plate={plate} scheme={scheme} doorsOpen={doorsOpen} />
       )}
       {/* Accent wall in the main living/sleeping spaces */}
-      {interior && (room.type === "living" || room.type === "master_bedroom" || room.type === "dining") && (
+      {interior && room.furnitureWall === "N" && (room.type === "living" || room.type === "master_bedroom" || room.type === "dining") && (
         <mesh position={[0, h / 2, -d / 2 + 0.09]}>
           <boxGeometry args={[w * 0.985, h * 0.99, 0.02]} />
           <meshStandardMaterial color={scheme.accentWall} map={scheme.wallMap ?? undefined} roughness={0.95} />
         </mesh>
       )}
-      {showFurniture && <FitInsideRoom w={w} d={d}><Furniture room={room} w={w} d={d} scheme={scheme} windowWalls={windowWalls} /></FitInsideRoom>}
+      {showFurniture && <FitInsideRoom w={w} d={d} room={room} plate={plate}><Furniture room={room} w={w} d={d} scheme={scheme} windowWalls={windowWalls} /></FitInsideRoom>}
       {lit && !["stairs", "lift", "parking"].includes(room.type) && (
         <>
           {/* Warm ceiling downlight */}
@@ -970,7 +971,7 @@ const WALL_FACE = WALL_THICKNESS * 0.5 * FT_TO_M + 0.01;
 
 /** Hard guarantee: every furniture piece is pushed (and if needed shrunk)
  * so it sits fully inside the room's inner wall faces — nothing pokes out. */
-function FitInsideRoom({ w, d, children }: { w: number; d: number; children: React.ReactNode }) {
+function FitInsideRoom({ w, d, room, plate, children }: { w: number; d: number; room: RoomRect; plate: FloorPlate; children: React.ReactNode }) {
   const ref = useRef<THREE.Group>(null);
   useLayoutEffect(() => {
     const root = ref.current;
@@ -987,11 +988,29 @@ function FitInsideRoom({ w, d, children }: { w: number; d: number; children: Rea
         const m = c as THREE.Mesh;
         if (!m.isMesh || !m.geometry) return;
         if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
-        const b = m.geometry.boundingBox!.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
+        const bounds = m.geometry.boundingBox;
+        if (!bounds) return;
+        const b = bounds.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
         box.union(b);
       });
       return box;
     };
+    const zones = plate.openings.flatMap(o => {
+      const side = openingWall(room, o);
+      if (!side) return [];
+      const pad = o.kind === "door" ? 0.18 : 0.08;
+      const depth = o.kind === "door" ? 0.95 : 0.32;
+      const ax = (Math.min(o.x1, o.x2) - room.x - room.w / 2) * FT_TO_M;
+      const bx = (Math.max(o.x1, o.x2) - room.x - room.w / 2) * FT_TO_M;
+      const az = (Math.min(o.y1, o.y2) - room.y - room.h / 2) * FT_TO_M;
+      const bz = (Math.max(o.y1, o.y2) - room.y - room.h / 2) * FT_TO_M;
+      return [{ x1: side === "W" ? minX : side === "E" ? maxX - depth : ax - pad,
+        x2: side === "W" ? minX + depth : side === "E" ? maxX : bx + pad,
+        z1: side === "N" ? minZ : side === "S" ? maxZ - depth : az - pad,
+        z2: side === "N" ? minZ + depth : side === "S" ? maxZ : bz + pad,
+        window: o.kind === "window" }];
+    });
+    const overlaps = (b: THREE.Box3) => zones.some(z => (!z.window || b.max.y > 0.85) && b.max.x > z.x1 && b.min.x < z.x2 && b.max.z > z.z1 && b.min.z < z.z2);
     const pieces = root.children[0]?.children ?? [];
     for (const piece of pieces) {
       let b = measure(piece);
@@ -1002,8 +1021,20 @@ function FitInsideRoom({ w, d, children }: { w: number; d: number; children: Rea
       const dz = b.min.z < minZ ? minZ - b.min.z : b.max.z > maxZ ? maxZ - b.max.z : 0;
       piece.position.x += dx;
       piece.position.z += dz;
+      b = measure(piece);
+      if (overlaps(b)) {
+        const origin = piece.position.clone();
+        let placed = false;
+        for (const [x, z] of [[0, 0], [-w * 0.18, 0], [w * 0.18, 0], [0, -d * 0.18], [0, d * 0.18]]) {
+          piece.position.set(origin.x + x - (b.min.x + b.max.x) / 2, origin.y, origin.z + z - (b.min.z + b.max.z) / 2);
+          const candidate = measure(piece);
+          if (candidate.min.x >= minX && candidate.max.x <= maxX && candidate.min.z >= minZ && candidate.max.z <= maxZ && !overlaps(candidate)) { placed = true; break; }
+        }
+        // Omit optional decor rather than obstruct a doorway in a tight room.
+        if (!placed) { piece.position.copy(origin); piece.visible = false; }
+      }
     }
-  }, [w, d, children]);
+  }, [w, d, room, plate, children]);
   return <group ref={ref}>{children}</group>;
 }
 
@@ -1024,7 +1055,7 @@ function Furniture({ room, w, d, scheme, windowWalls }: { room: RoomRect; w: num
   type Side = "N" | "S" | "E" | "W";
   const order: Side[] = ["N", "S", "W", "E"];
   const solidSides = order.filter((sd) => sd !== room.doorWall && !windowWalls?.has(sd));
-  const backWall: Side = solidSides[0] ?? order.find((sd) => sd !== room.doorWall) ?? "N";
+  const backWall: Side = room.furnitureWall && solidSides.includes(room.furnitureWall) ? room.furnitureWall : solidSides[0] ?? "N";
   const wallSpan = backWall === "N" || backWall === "S" ? w : d;
   const wallClear = Math.max(0, wallSpan - 2 * WALL_FACE - 0.04);
   const wallPos: [number, number, number] =
@@ -1267,7 +1298,7 @@ function Furniture({ room, w, d, scheme, windowWalls }: { room: RoomRect; w: num
 }
 
 
-function RoomWalls({ w, d, h, room, scheme, doorsOpen = true }: { w: number; d: number; h: number; room: RoomRect; scheme?: InteriorScheme; doorsOpen?: boolean }) {
+function RoomWalls({ w, d, h, room, plate, scheme, doorsOpen = true }: { w: number; d: number; h: number; room: RoomRect; plate: FloorPlate; scheme?: InteriorScheme; doorsOpen?: boolean }) {
   const t = WALL_THICKNESS * 0.5 * FT_TO_M;
   const doorH = 7 * FT_TO_M;
   const doorW = 3 * FT_TO_M;
@@ -1300,6 +1331,8 @@ function RoomWalls({ w, d, h, room, scheme, doorsOpen = true }: { w: number; d: 
     isN: boolean, isS: boolean, isE: boolean, isW: boolean,
     key: string,
   ) => {
+    // The perimeter already supplies opening-cut exterior masonry.
+    if ((isN && Math.abs(room.y - plate.y) < 0.1) || (isS && Math.abs(room.y + room.h - plate.y - plate.h) < 0.1) || (isW && Math.abs(room.x - plate.x) < 0.1) || (isE && Math.abs(room.x + room.w - plate.x - plate.w) < 0.1)) return null;
     const hasDoor =
       (isN && wall === "N") || (isS && wall === "S") ||
       (isE && wall === "E") || (isW && wall === "W");
@@ -1634,8 +1667,6 @@ function ElevationFeatures({
       return <>{balcony()}</>;
     case "pergola-terrace":
       return <>{balcony()}</>;
-    case "butterfly-pavilion":
-    case "folded-butterfly":
     case "mono-slope-courtyard":
     case "terrace-pavilion":
       return <>{balcony()}{woodBand()}</>;
@@ -1725,7 +1756,7 @@ function Roof({ variation, topY }: { variation: Variation; topY: number }) {
   const palette = paletteFor(variation);
   const TRIM = palette.trim;
   const massing = noButterfly(variation.massingStyle ?? "pergola-terrace");
-  const roofKind = variation.roofType === "sloped" || massing === "gabled-house" ? "tile" : massing.includes("butterfly") || massing.includes("slope") ? "seam" : "membrane";
+  const roofKind = variation.roofType === "sloped" || massing === "gabled-house" ? "tile" : massing.includes("slope") ? "seam" : "membrane";
   const roofMap = roofTexture(roofKind, palette.roof);
 
   if (massing === "gabled-house") {
@@ -1739,34 +1770,6 @@ function Roof({ variation, topY }: { variation: Variation; topY: number }) {
         <mesh position={[0, 0.08 + ridgeH / 2, d * 0.18]} rotation={[-0.38, 0, 0]} castShadow receiveShadow>
           <boxGeometry args={[w + 0.75, 0.16, d * 0.62]} />
           <meshStandardMaterial color="#ffffff" map={roofMap ?? undefined} roughness={0.72} />
-        </mesh>
-      </group>
-    );
-  }
-
-  if ((massing as string) === "folded-butterfly") {
-    const lift = Math.min(w, d) * 0.24;
-    return (
-      <group position={center}>
-        <mesh position={[0, lift * 0.38, 0]} castShadow receiveShadow>
-          <boxGeometry args={[w + 0.5, lift * 0.76, d + 0.5]} />
-          <meshStandardMaterial color={palette.trim} roughness={0.76} />
-        </mesh>
-        <mesh position={[0, lift * 0.74, 0]} castShadow receiveShadow>
-          <boxGeometry args={[w * 0.22, lift * 0.28, d + 0.7]} />
-          <meshPhysicalMaterial color="#d7e5ea" transmission={0.35} opacity={0.78} transparent roughness={0.18} metalness={0.08} />
-        </mesh>
-        <mesh position={[-w * 0.28, lift * 0.92, 0]} rotation={[0, 0, -0.3]} castShadow receiveShadow>
-          <boxGeometry args={[w * 0.62, 0.18, d + 0.85]} />
-          <meshStandardMaterial color="#ffffff" map={roofMap ?? undefined} roughness={0.7} />
-        </mesh>
-        <mesh position={[w * 0.28, lift * 0.92, 0]} rotation={[0, 0, 0.3]} castShadow receiveShadow>
-          <boxGeometry args={[w * 0.62, 0.18, d + 0.85]} />
-          <meshStandardMaterial color="#ffffff" map={roofMap ?? undefined} roughness={0.7} />
-        </mesh>
-        <mesh position={[0, lift * 0.62, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.24, 0.2, d + 0.95]} />
-          <meshStandardMaterial color={TRIM} roughness={0.55} />
         </mesh>
       </group>
     );
@@ -1804,55 +1807,6 @@ function Roof({ variation, topY }: { variation: Variation; topY: number }) {
         <mesh position={[-w / 2 - 0.1, 0.55, 0]} castShadow><boxGeometry args={[0.25, 0.78, d + 0.65]} /><meshStandardMaterial color={TRIM} roughness={0.7} /></mesh>
         <mesh position={[w / 2 + 0.1, 0.55, 0]} castShadow><boxGeometry args={[0.25, 0.78, d + 0.65]} /><meshStandardMaterial color={TRIM} roughness={0.7} /></mesh>
         <RoofPots w={w} d={d} seed={variation.seed || 1} />
-      </group>
-    );
-  }
-
-  if ((massing as string) === "butterfly-pavilion") {
-    const lift = Math.min(w, d) * 0.22;
-    // Solid parapet wall closes the gap between the top floor and the V so
-    // you never see interior from outside. Gable-end walls seal the ±X sides.
-    return (
-      <group position={center}>
-        {/* Parapet band that fully wraps the top-floor perimeter */}
-        <mesh position={[0, lift * 0.42, -d / 2 - 0.1]} castShadow receiveShadow>
-          <boxGeometry args={[w + 0.6, lift * 0.85, 0.3]} />
-          <meshStandardMaterial color={palette.trim} roughness={0.75} />
-        </mesh>
-        <mesh position={[0, lift * 0.42, d / 2 + 0.1]} castShadow receiveShadow>
-          <boxGeometry args={[w + 0.6, lift * 0.85, 0.3]} />
-          <meshStandardMaterial color={palette.trim} roughness={0.75} />
-        </mesh>
-        {/* Gable end walls on the low sides of the V — solid, closes the sky gap */}
-        {[-1, 1].map((s) => (
-          <mesh key={s} position={[s * (w / 2 + 0.1), lift * 0.55, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.3, lift * 1.05, d + 0.6]} />
-            <meshStandardMaterial color={palette.trim} roughness={0.75} />
-          </mesh>
-        ))}
-        {/* Solid raised wall mass below the butterfly V; only a slim light strip remains glass. */}
-        <mesh position={[0, lift * 0.48, 0]} castShadow receiveShadow>
-          <boxGeometry args={[w + 0.62, lift * 0.7, d + 0.62]} />
-          <meshStandardMaterial color={palette.trim} roughness={0.78} />
-        </mesh>
-        <mesh position={[0, lift * 0.86, 0]} castShadow receiveShadow>
-          <boxGeometry args={[w * 0.22, lift * 0.16, d + 0.68]} />
-          <meshPhysicalMaterial color="#dfeaf2" transmission={0.35} opacity={0.76} transparent roughness={0.18} metalness={0.08} />
-        </mesh>
-        {/* The two roof slabs of the butterfly V */}
-        <mesh position={[-w * 0.24, lift / 2 + lift * 0.35, 0]} rotation={[0, 0, -0.22]} castShadow receiveShadow>
-          <boxGeometry args={[w * 0.56, 0.18, d + 0.7]} />
-          <meshStandardMaterial color="#ffffff" map={roofMap ?? undefined} roughness={0.7} />
-        </mesh>
-        <mesh position={[w * 0.24, lift / 2 + lift * 0.35, 0]} rotation={[0, 0, 0.22]} castShadow receiveShadow>
-          <boxGeometry args={[w * 0.56, 0.18, d + 0.7]} />
-          <meshStandardMaterial color="#ffffff" map={roofMap ?? undefined} roughness={0.7} />
-        </mesh>
-        {/* Central ridge trim */}
-        <mesh position={[0, lift * 0.35 + 0.05, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.22, 0.18, d + 0.9]} />
-          <meshStandardMaterial color={TRIM} roughness={0.55} />
-        </mesh>
       </group>
     );
   }
@@ -2433,7 +2387,7 @@ function ParkingArea({ variation }: { variation: Variation }) {
 }
 
 export function ModelViewer3D({
-  variation,
+  variation: sourceVariation,
   planMode = "closed",
   kitchenOpen = false,
   timeOfDay = "day",
@@ -2442,6 +2396,10 @@ export function ModelViewer3D({
   showBalcony = true,
 
 }: Props) {
+  const variation = useMemo(() => ({
+    ...sourceVariation,
+    plates: [...sourceVariation.plates].sort((a, b) => a.floor - b.floor).map(p => reserveFurnitureWalls(p, showBalcony ? entranceWall(sourceVariation) : undefined)),
+  }), [sourceVariation, showBalcony]);
   const [mounted, setMounted] = useState(false);
   const [visibleFloor, setVisibleFloor] = useState<"all" | number>("all");
   const [interior, setInterior] = useState(false);
@@ -2450,7 +2408,7 @@ export function ModelViewer3D({
   useEffect(() => setMounted(true), []);
 
   // Which floor we walk through (interior mode always shows a single level).
-  const walkFloor = typeof visibleFloor === "number" ? visibleFloor : 0;
+  const walkFloor = typeof visibleFloor === "number" ? Math.max(0, variation.plates.findIndex(p => p.floor === visibleFloor)) : 0;
   const walkPlate = variation.plates[walkFloor] ?? variation.plates[0];
 
   const { floorColliders, ramps, startPos, walkBounds } = useMemo(() => {
@@ -2539,7 +2497,7 @@ export function ModelViewer3D({
   }, [variation, walkPlate, planMode, kitchenOpen, doorsOpen]);
 
   const baseYs = useMemo(
-    () => variation.plates.map((_, i) => i * FLOOR_HEIGHT * FT_TO_M),
+    () => variation.plates.map(p => (p.floor - 1) * FLOOR_HEIGHT * FT_TO_M),
     [variation],
   );
   const topY = baseYs[baseYs.length - 1] + FLOOR_HEIGHT * FT_TO_M;
@@ -2560,7 +2518,7 @@ export function ModelViewer3D({
             key={p.floor}
             onClick={() => setVisibleFloor(p.floor)}
             className={`text-xs px-2 py-1 rounded ${visibleFloor === p.floor ? "bg-primary text-primary-foreground" : "hover:bg-secondary"}`}
-          >{FLOOR_LABELS[p.floor] ?? `Floor ${p.floor}`}</button>
+          >{FLOOR_LABELS[p.floor - 1] ?? `Floor ${p.floor}`}</button>
         ))}
         {interior && (
           <button
@@ -2677,7 +2635,7 @@ export function ModelViewer3D({
 
           ) : (
             <OrbitControls
-              target={[0, visibleFloor === "all" ? topY * 0.38 : (baseYs[visibleFloor] ?? 0) + FLOOR_HEIGHT * FT_TO_M * 0.4, 0]}
+              target={[0, visibleFloor === "all" ? topY * 0.38 : ((visibleFloor - 1) * FLOOR_HEIGHT * FT_TO_M) + FLOOR_HEIGHT * FT_TO_M * 0.4, 0]}
               enablePan={false}
               autoRotate={autoRotate}
               autoRotateSpeed={0.45}
@@ -2698,5 +2656,5 @@ export function ModelViewer3D({
 
 /** Butterfly roofs are retired: older saved houses render as a terrace pavilion. */
 function noButterfly(m: NonNullable<Variation["massingStyle"]>): NonNullable<Variation["massingStyle"]> {
-  return m === "butterfly-pavilion" || m === "folded-butterfly" ? "terrace-pavilion" : m;
+  return String(m).includes("butterfly") ? "terrace-pavilion" : m;
 }

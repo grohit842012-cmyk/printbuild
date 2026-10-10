@@ -24,7 +24,7 @@ import type {
   RoomType,
   VastuPreferences,
 } from "@/lib/design-types";
-import { validatePlotFit } from "@/lib/model-generator";
+import { validatePlotFit, dimsFor } from "@/lib/model-generator";
 import { PlotFacingPicker } from "@/components/plot-facing-picker";
 
 export const Route = createFileRoute("/design/new")({
@@ -338,11 +338,15 @@ function NewDesignWizard() {
                                 >
                                   <SelectTrigger><SelectValue /></SelectTrigger>
                                   <SelectContent>
-                                    <SelectItem value="small">Small</SelectItem>
-                                    <SelectItem value="medium">Medium</SelectItem>
-                                    <SelectItem value="large">Large</SelectItem>
+                                    {(["small", "medium", "large"] as const).map(size => {
+                                      const dims = dimsFor(r.type, size);
+                                      return <SelectItem key={size} value={size}>{size[0].toUpperCase() + size.slice(1)} · {dims.w} × {dims.h} ft · {dims.w * dims.h} sq ft</SelectItem>;
+                                    })}
                                   </SelectContent>
                                 </Select>
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                  {dimsFor(r.type, cur?.sizePref ?? "medium").w} × {dimsFor(r.type, cur?.sizePref ?? "medium").h} ft target
+                                </p>
                               </div>
                             </div>
                           );
