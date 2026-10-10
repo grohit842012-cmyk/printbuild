@@ -227,7 +227,8 @@ function PerimeterWalls({ plate, variation, timeOfDay = "day", showBalcony = tru
           }
         : null;
     if (balGap && balGap.b - balGap.a > 1) cuts.push(balGap);
-    const solid = subtractOpenings(0, length, cuts);
+    const radius = plate.chamfer > 0.05 ? 0 : Math.min(plate.cornerRadius, plate.w * 0.18, plate.h * 0.18);
+    const solid = subtractOpenings(radius, length - radius, cuts);
     if (balGap && balGap.b - balGap.a > 1) {
       // Lintel above the sliding doors so the wall reads as continuous.
       const gapLen = (balGap.b - balGap.a) * FT_TO_M;
@@ -593,10 +594,10 @@ function FloorMesh({
     const w = plate.w * FT_TO_M;
     const d = plate.h * FT_TO_M;
     return [
-      { x: -w / 2 + r, z: -d / 2 + r, q: 0 },
-      { x: w / 2 - r, z: -d / 2 + r, q: 1 },
-      { x: w / 2 - r, z: d / 2 - r, q: 2 },
-      { x: -w / 2 + r, z: d / 2 - r, q: 3 },
+      { x: -w / 2 + r, z: -d / 2 + r, q: Math.PI },
+      { x: w / 2 - r, z: -d / 2 + r, q: Math.PI / 2 },
+      { x: w / 2 - r, z: d / 2 - r, q: 0 },
+      { x: -w / 2 + r, z: d / 2 - r, q: -Math.PI / 2 },
     ];
   }, [plate.chamfer, plate.cornerRadius, plate.h, plate.w]);
   return (
@@ -617,8 +618,8 @@ function FloorMesh({
       {curvedCorners.map((c, i) => (
         <group key={`curve-${i}`} position={[c.x, (FLOOR_HEIGHT * FT_TO_M) / 2, c.z]}>
           <mesh castShadow receiveShadow>
-            <cylinderGeometry args={[Math.max(0.12, plate.cornerRadius * FT_TO_M * 0.82), Math.max(0.12, plate.cornerRadius * FT_TO_M * 0.82), FLOOR_HEIGHT * FT_TO_M, 24, 1, false, c.q * Math.PI / 2, Math.PI / 2]} />
-            <meshStandardMaterial color="#f6efe2" roughness={0.86} />
+            <cylinderGeometry args={[plate.cornerRadius * FT_TO_M, plate.cornerRadius * FT_TO_M, FLOOR_HEIGHT * FT_TO_M, 32, 1, true, c.q, Math.PI / 2]} />
+            <meshStandardMaterial color={paletteFor(variation).wall} side={THREE.DoubleSide} roughness={0.86} />
           </mesh>
         </group>
       ))}
@@ -814,10 +815,10 @@ function RoomBlock({
         </group>
       )}
       {!open && room.type !== "stairs" && room.type !== "lift" && room.type !== "parking" && (
-        <RoomWalls w={w} d={d} h={h} room={room} scheme={scheme} doorsOpen={doorsOpen} />
+        <RoomWalls w={w} d={d} h={h} room={room} plate={plate} scheme={scheme} doorsOpen={doorsOpen} />
       )}
       {/* Accent wall in the main living/sleeping spaces */}
-      {interior && (room.type === "living" || room.type === "master_bedroom" || room.type === "dining") && (
+      {interior && room.furnitureWall === "N" && (room.type === "living" || room.type === "master_bedroom" || room.type === "dining") && (
         <mesh position={[0, h / 2, -d / 2 + 0.09]}>
           <boxGeometry args={[w * 0.985, h * 0.99, 0.02]} />
           <meshStandardMaterial color={scheme.accentWall} map={scheme.wallMap ?? undefined} roughness={0.95} />
@@ -1297,7 +1298,7 @@ function Furniture({ room, w, d, scheme, windowWalls }: { room: RoomRect; w: num
 }
 
 
-function RoomWalls({ w, d, h, room, scheme, doorsOpen = true }: { w: number; d: number; h: number; room: RoomRect; scheme?: InteriorScheme; doorsOpen?: boolean }) {
+function RoomWalls({ w, d, h, room, plate, scheme, doorsOpen = true }: { w: number; d: number; h: number; room: RoomRect; plate: FloorPlate; scheme?: InteriorScheme; doorsOpen?: boolean }) {
   const t = WALL_THICKNESS * 0.5 * FT_TO_M;
   const doorH = 7 * FT_TO_M;
   const doorW = 3 * FT_TO_M;
@@ -1330,6 +1331,8 @@ function RoomWalls({ w, d, h, room, scheme, doorsOpen = true }: { w: number; d: 
     isN: boolean, isS: boolean, isE: boolean, isW: boolean,
     key: string,
   ) => {
+    // The perimeter already supplies opening-cut exterior masonry.
+    if ((isN && Math.abs(room.y - plate.y) < 0.1) || (isS && Math.abs(room.y + room.h - plate.y - plate.h) < 0.1) || (isW && Math.abs(room.x - plate.x) < 0.1) || (isE && Math.abs(room.x + room.w - plate.x - plate.w) < 0.1)) return null;
     const hasDoor =
       (isN && wall === "N") || (isS && wall === "S") ||
       (isE && wall === "E") || (isW && wall === "W");
