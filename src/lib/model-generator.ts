@@ -13,6 +13,7 @@ import type {
 } from "./design-types";
 import { DIRECTION_ANGLES, scoreVastu } from "./vastu";
 import { generateDnaSet } from "./design-dna";
+import { reserveFurnitureWalls } from "./room-geometry";
 
 // ---------- Seeded RNG ----------
 function mulberry32(seed: number) {
@@ -109,8 +110,6 @@ function footprintForMassing(
     case "courtyard-cut":
     case "jaali-court":
       return { west: b, east: b, north: b, south: b };
-    case "butterfly-pavilion":
-    case "folded-butterfly":
     case "mono-slope-courtyard":
     case "terrace-pavilion":
       return { west: b, east: b, north: 0, south: 0 };
@@ -1370,7 +1369,7 @@ export function generateVariations(
     }
   }
 
-  // Inject stair on every habitable floor when multi-floor. Sloped/butterfly
+  // Inject stair on every habitable floor when multi-floor. Sloped
 
   // roofs only suppress the roof mumty in the 3D roof renderer — the top floor
   // still needs a real stair landing so people can reach it.
@@ -1513,8 +1512,12 @@ export function generateVariations(
       }
     }
 
-    supportUpperPlates(plates, massingStyle === "cantilever-front" ? MAX_CANTILEVER : 0);
     ensureVerticalCoreInsideUpperPlates(plates, spec.plot.widthFt, spec.plot.depthFt);
+    // Clamp last: expanding the core must not undo structural support.
+    supportUpperPlates(plates, 0);
+    for (let f = 0; f < plates.length; f++) {
+      plates[f] = reserveFurnitureWalls(plates[f], spec.balcony !== false ? pickEntranceWall(entranceDir) : undefined);
+    }
 
     const allRooms = plates.flatMap((p) => p.rooms);
     const center = {

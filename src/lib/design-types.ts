@@ -95,6 +95,7 @@ export interface RoomRect {
   // Stored as midpoint of door + which wall side it sits on.
   doorWall?: "N" | "E" | "S" | "W";
   doorMid?: number; // along the wall in feet, from the room's origin
+  furnitureWall?: "N" | "E" | "S" | "W";
 }
 
 // A door or window on one of the room's walls
@@ -209,8 +210,6 @@ export interface Variation {
     | "stepped-terrace"
     | "side-veranda"
     | "tower-wing"
-    | "butterfly-pavilion"
-    | "folded-butterfly"
     | "mono-slope-courtyard"
     | "terrace-pavilion"
     | "gabled-house"
