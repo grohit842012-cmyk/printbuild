@@ -1,18 +1,18 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { Compass } from "lucide-react";
+import printbuildLogo from "@/assets/printbuild-logo.png.asset.json";
 
 export function SiteHeader() {
   const { user, isAdmin, signOut } = useAuth();
   const navigate = useNavigate();
 
   return (
-    <header className="border-b border-border bg-background/80 backdrop-blur sticky top-0 z-40">
+    <header className="sticky top-0 z-40 border-b border-border/70 glass-surface">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 h-16 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2 group">
-          <Compass className="h-5 w-5 text-accent group-hover:rotate-45 transition-transform" />
-          <span className="font-display text-xl tracking-tight">PrintBuild</span>
+        <Link to="/" className="flex items-center gap-2.5 group">
+          <img src={printbuildLogo.url} alt="" className="h-10 w-10 object-contain transition-transform group-hover:scale-105" />
+          <span className="font-display text-xl">PrintBuild</span>
         </Link>
         <nav className="flex items-center gap-2 sm:gap-4 text-sm">
           {user ? (

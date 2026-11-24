@@ -15,7 +15,16 @@ import { computeEstimates, formatCurrency, type Currency } from "@/lib/estimates
 import { climateFit, climateLabel } from "@/lib/climate";
 
 export const Route = createFileRoute("/design/$id/view/$idx")({
-  head: () => ({ meta: [{ title: "Inspect design — PrintBuild" }] }),
+  head: () => ({
+    meta: [
+      { title: "Inspect a 3D home design | PrintBuild" },
+      { name: "description", content: "Inspect a generated home's 3D model, floor plan, estimates, and liveability details." },
+      { property: "og:title", content: "Inspect a 3D home design | PrintBuild" },
+      { property: "og:description", content: "Inspect a generated home's 3D model, floor plan, estimates, and liveability details." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: () => (
     <RequireAuth>
       <InspectorPage />

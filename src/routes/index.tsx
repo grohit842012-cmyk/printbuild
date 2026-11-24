@@ -5,7 +5,6 @@ import sampleModel3 from "@/assets/sample-model-3.jpg";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
-import { ThreeBackground } from "@/components/three-background";
 import { Compass, Home, Sparkles, Box, Heart, MapPin } from "lucide-react";
 
 export const Route = createFileRoute("/")({
@@ -15,15 +14,15 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Customize a curved-wall home with Vastu guidance. See 10 AI-generated 3D models, pick your favorite, and order printable STL files.",
+          "Plan a custom home around your plot, rooms, light and Vastu preferences, then explore distinct architectural designs in 3D.",
       },
-      { property: "og:title", content: "PrintBuild — Design your dream home" },
+      { property: "og:title", content: "PrintBuild — Design your home in 3D" },
       {
         property: "og:description",
-        content: "Generate Vastu-aligned 3D home designs with curved walls.",
+        content: "Plan a custom home and explore distinct architectural designs in 3D.",
       },
-      { property: "og:image", content: heroImg },
-      { name: "twitter:image", content: heroImg },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Index,
@@ -31,8 +30,7 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   return (
-    <div className="min-h-screen bg-background/80 backdrop-blur-sm relative">
-      <ThreeBackground />
+    <div className="min-h-screen bg-background relative">
       <SiteHeader />
 
       {/* Hero */}
@@ -60,7 +58,6 @@ function Index() {
             </div>
           </div>
           <div className="relative" style={{ perspective: "1200px" }}>
-            <div className="absolute -inset-6 bg-accent/10 rounded-3xl blur-3xl" aria-hidden />
             <div
               className="relative transition-transform duration-500 ease-out hover:[transform:rotateY(-8deg)_rotateX(4deg)] [transform:rotateY(-4deg)_rotateX(2deg)]"
               style={{ transformStyle: "preserve-3d" }}
@@ -70,7 +67,7 @@ function Index() {
                 alt="Curved-wall architectural interior with compass overlay"
                 width={1536}
                 height={1024}
-                className="rounded-2xl shadow-[0_40px_80px_-20px_rgba(0,0,0,0.45)] border border-border w-full h-auto"
+                className="rounded-lg shadow-xl border border-border w-full h-auto"
               />
             </div>
           </div>
@@ -108,13 +105,13 @@ function Index() {
               { img: sampleModel2, title: "Sunset Balcony Residence", specs: "4 BHK · 2 floors · 3,200 sq ft" },
               { img: sampleModel3, title: "Compact Courtyard Home", specs: "2 BHK · 1 floor · 1,500 sq ft" },
             ].map((m, i) => (
-              <div key={i} className="bg-card border border-border rounded-xl overflow-hidden transition-transform duration-300 hover:-translate-y-1 hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.3)]">
+              <div key={i} className="bg-card border border-border rounded-lg overflow-hidden transition-transform duration-300 hover:-translate-y-1 hover:shadow-lg">
                 <div className="relative aspect-[4/3] overflow-hidden">
                   <img src={m.img} alt={m.title} width={1024} height={768} loading="lazy" className="w-full h-full object-cover" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-foreground/75 to-transparent" />
                   <div className="absolute bottom-0 left-0 right-0 p-4">
-                    <h3 className="font-display text-xl text-white mb-1">{m.title}</h3>
-                    <p className="text-sm text-white/80">{m.specs}</p>
+                    <h3 className="font-display text-xl text-primary-foreground mb-1">{m.title}</h3>
+                    <p className="text-sm text-primary-foreground/80">{m.specs}</p>
                   </div>
                 </div>
               </div>
@@ -141,7 +138,7 @@ function Index() {
             ].map((step, i) => (
               <div
                 key={i}
-                className="bg-card border border-border rounded-xl p-6 transition-transform duration-300 hover:-translate-y-2 hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.3)]"
+                className="bg-card border border-border rounded-lg p-6 transition-transform duration-300 hover:-translate-y-2 hover:shadow-lg"
                 style={{ transformStyle: "preserve-3d" }}
               >
                 <step.icon className="h-6 w-6 text-accent mb-4" />

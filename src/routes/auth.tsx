@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Compass } from "lucide-react";
+import printbuildLogo from "@/assets/printbuild-logo.png.asset.json";
 
 function safeNext(raw: unknown): string {
   if (typeof raw !== "string") return "";
@@ -20,8 +20,12 @@ function safeNext(raw: unknown): string {
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Sign in — PrintBuild" },
-      { name: "description", content: "Create an account to design and save your custom home." },
+      { title: "Sign in to PrintBuild | Home design workspace" },
+      { name: "description", content: "Access your saved PrintBuild home designs or create an account to start planning." },
+      { property: "og:title", content: "Sign in to PrintBuild | Home design workspace" },
+      { property: "og:description", content: "Access your saved PrintBuild home designs or create an account to start planning." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   validateSearch: (s: Record<string, unknown>): { next?: string } => {
@@ -92,7 +96,7 @@ function AuthPage() {
     <div className="min-h-screen flex flex-col bg-background">
       <header className="px-4 sm:px-6 h-16 flex items-center">
         <Link to="/" className="flex items-center gap-2">
-          <Compass className="h-5 w-5 text-accent" />
+          <img src={printbuildLogo.url} alt="" className="h-10 w-10 object-contain" />
           <span className="font-display text-xl">PrintBuild</span>
         </Link>
       </header>

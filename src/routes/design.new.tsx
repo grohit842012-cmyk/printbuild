@@ -32,6 +32,10 @@ export const Route = createFileRoute("/design/new")({
     meta: [
       { title: "New design — PrintBuild" },
       { name: "description", content: "Describe your dream home through a guided wizard." },
+      { property: "og:title", content: "Create a home design | PrintBuild" },
+      { property: "og:description", content: "Set your plot, rooms, style, and preferences for a custom home plan." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: () => (

@@ -14,7 +14,16 @@ import type { DesignSpec, VastuPreferences, Variation } from "@/lib/design-types
 import { recommendVariations, climateFit, climateLabel } from "@/lib/climate";
 
 export const Route = createFileRoute("/design/$id/gallery")({
-  head: () => ({ meta: [{ title: "Your designs — PrintBuild" }] }),
+  head: () => ({
+    meta: [
+      { title: "Explore home variations | PrintBuild" },
+      { name: "description", content: "Compare generated home designs and open any option in the 3D inspector." },
+      { property: "og:title", content: "Explore home variations | PrintBuild" },
+      { property: "og:description", content: "Compare generated home designs and open any option in the 3D inspector." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: () => (
     <RequireAuth>
       <GalleryPage />

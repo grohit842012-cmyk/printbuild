@@ -12,7 +12,16 @@ import type { DesignSpec, VastuPreferences } from "@/lib/design-types";
 import { generateVariations } from "@/lib/model-generator";
 
 export const Route = createFileRoute("/design/$id/refine")({
-  head: () => ({ meta: [{ title: "Refine your design — PrintBuild" }] }),
+  head: () => ({
+    meta: [
+      { title: "Refine your home plan | PrintBuild" },
+      { name: "description", content: "Fine-tune your home brief before exploring generated architectural designs." },
+      { property: "og:title", content: "Refine your home plan | PrintBuild" },
+      { property: "og:description", content: "Fine-tune your home brief before exploring generated architectural designs." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: () => (
     <RequireAuth>
       <RefinePage />

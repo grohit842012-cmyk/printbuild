@@ -10,7 +10,16 @@ import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/designs")({
-  head: () => ({ meta: [{ title: "My designs — PrintBuild" }] }),
+  head: () => ({
+    meta: [
+      { title: "My saved homes | PrintBuild" },
+      { name: "description", content: "Open, continue, and manage your saved PrintBuild home designs." },
+      { property: "og:title", content: "My saved homes | PrintBuild" },
+      { property: "og:description", content: "Open, continue, and manage your saved PrintBuild home designs." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: () => (
     <RequireAuth>
       <DesignsPage />

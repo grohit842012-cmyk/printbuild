@@ -2504,35 +2504,35 @@ export function ModelViewer3D({
   const camDist = Math.max(variation.plotWidthFt, variation.plotDepthFt) * FT_TO_M * 1.4;
 
   if (!mounted) {
-    return <div className="w-full aspect-[4/3] rounded-xl bg-gradient-to-br from-orange-200 via-rose-300 to-indigo-700 grid place-items-center text-xs text-white/80">Loading 3D model…</div>;
+    return <div className="w-full aspect-[4/3] rounded-xl bg-secondary grid place-items-center text-xs text-muted-foreground">Loading 3D model…</div>;
   }
   return (
     <div className="w-full aspect-[4/3] rounded-xl overflow-hidden relative">
-      <div className="absolute top-2 left-2 z-10 flex gap-1 bg-background/85 backdrop-blur rounded-md p-1 border border-border">
+      <div className="absolute top-2 left-2 z-10 flex flex-wrap gap-1 bg-primary/95 text-primary-foreground backdrop-blur rounded-lg p-1.5 border border-primary-foreground/15 shadow-lg">
         <button
           onClick={() => setVisibleFloor("all")}
-          className={`text-xs px-2 py-1 rounded ${visibleFloor === "all" ? "bg-primary text-primary-foreground" : "hover:bg-secondary"}`}
+          className={`text-xs px-2 py-1 rounded-md transition-colors ${visibleFloor === "all" ? "bg-accent text-accent-foreground" : "text-primary-foreground/80 hover:bg-primary-foreground/10"}`}
         >All</button>
         {variation.plates.map((p) => (
           <button
             key={p.floor}
             onClick={() => setVisibleFloor(p.floor)}
-            className={`text-xs px-2 py-1 rounded ${visibleFloor === p.floor ? "bg-primary text-primary-foreground" : "hover:bg-secondary"}`}
+            className={`text-xs px-2 py-1 rounded-md transition-colors ${visibleFloor === p.floor ? "bg-accent text-accent-foreground" : "text-primary-foreground/80 hover:bg-primary-foreground/10"}`}
           >{FLOOR_LABELS[p.floor - 1] ?? `Floor ${p.floor}`}</button>
         ))}
         {interior && (
           <button
             onClick={() => setDoorsOpen((v) => !v)}
-            className="text-xs px-2 py-1 rounded hover:bg-secondary"
+            className="text-xs px-2 py-1 rounded-md text-primary-foreground/80 hover:bg-primary-foreground/10"
           >{doorsOpen ? "Close doors" : "Open doors"}</button>
         )}
         <button
           onClick={() => setInterior((v) => !v)}
-          className={`text-xs px-2 py-1 rounded ${interior ? "bg-primary text-primary-foreground" : "hover:bg-secondary"}`}
+          className={`text-xs px-2 py-1 rounded-md transition-colors ${interior ? "bg-accent text-accent-foreground" : "text-primary-foreground/80 hover:bg-primary-foreground/10"}`}
         >{interior ? "Exit interior" : "Walk inside"}</button>
       </div>
       {interior && (
-        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-10 text-[10px] px-2 py-1 rounded bg-background/80 border border-border text-muted-foreground">
+        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-10 text-[10px] px-2 py-1 rounded-lg bg-primary/90 border border-primary-foreground/15 text-primary-foreground backdrop-blur">
           WASD / arrows to walk, drag to look — use the floor buttons to change level
         </div>
       )}

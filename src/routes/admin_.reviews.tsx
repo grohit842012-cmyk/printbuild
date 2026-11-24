@@ -8,7 +8,16 @@ import { toast } from "sonner";
 import { Star, Trash2 } from "lucide-react";
 
 export const Route = createFileRoute("/admin_/reviews")({
-  head: () => ({ meta: [{ title: "Admin · Reviews — PrintBuild" }] }),
+  head: () => ({
+    meta: [
+      { title: "Customer reviews | PrintBuild Admin" },
+      { name: "description", content: "Review customer ratings and comments across PrintBuild home designs." },
+      { property: "og:title", content: "Customer reviews | PrintBuild Admin" },
+      { property: "og:description", content: "Review customer ratings and comments across PrintBuild home designs." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: () => (
     <RequireAuth requireAdmin>
       <AdminReviewsPage />

@@ -21,6 +21,16 @@ function oauthApi(): OAuthAPI {
 
 export const Route = createFileRoute("/.lovable/oauth/consent")({
   ssr: false,
+  head: () => ({
+    meta: [
+      { title: "Authorize access | PrintBuild" },
+      { name: "description", content: "Review access requested for your PrintBuild designs and reviews." },
+      { property: "og:title", content: "Authorize access | PrintBuild" },
+      { property: "og:description", content: "Review access requested for your PrintBuild designs and reviews." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   validateSearch: (s: Record<string, unknown>) => ({
     authorization_id: typeof s.authorization_id === "string" ? s.authorization_id : "",
   }),

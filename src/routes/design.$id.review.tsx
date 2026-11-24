@@ -13,7 +13,16 @@ import { Star } from "lucide-react";
 import { z } from "zod";
 
 export const Route = createFileRoute("/design/$id/review")({
-  head: () => ({ meta: [{ title: "Review your design — PrintBuild" }] }),
+  head: () => ({
+    meta: [
+      { title: "Review a home design | PrintBuild" },
+      { name: "description", content: "Share your feedback on a PrintBuild home design." },
+      { property: "og:title", content: "Review a home design | PrintBuild" },
+      { property: "og:description", content: "Share your feedback on a PrintBuild home design." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: () => (
     <RequireAuth>
       <ReviewPage />

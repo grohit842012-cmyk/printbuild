@@ -15,7 +15,16 @@ import { FloorPlan2D } from "@/components/floor-plan-2d";
 import type { Variation } from "@/lib/design-types";
 
 export const Route = createFileRoute("/admin")({
-  head: () => ({ meta: [{ title: "Admin — PrintBuild" }] }),
+  head: () => ({
+    meta: [
+      { title: "Manage home orders | PrintBuild Admin" },
+      { name: "description", content: "Review PrintBuild bookings, update order status, and manage customer notes." },
+      { property: "og:title", content: "Manage home orders | PrintBuild Admin" },
+      { property: "og:description", content: "Review PrintBuild bookings, update order status, and manage customer notes." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: () => (
     <RequireAuth requireAdmin>
       <AdminDashboard />
