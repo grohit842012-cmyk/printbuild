@@ -96,7 +96,7 @@ function AuthPage() {
     <div className="min-h-screen flex flex-col bg-background">
       <header className="px-4 sm:px-6 h-16 flex items-center">
         <Link to="/" className="flex items-center gap-2">
-          <img src={printbuildLogo.url} alt="" className="h-10 w-10 object-contain" />
+          <img src={printbuildLogo.url} alt="" className="h-12 w-12 object-contain" />
           <span className="font-display text-xl">PrintBuild</span>
         </Link>
       </header>

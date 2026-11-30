@@ -11,7 +11,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-border/70 glass-surface">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 h-16 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2.5 group">
-          <img src={printbuildLogo.url} alt="" className="h-10 w-10 object-contain transition-transform group-hover:scale-105" />
+          <img src={printbuildLogo.url} alt="" className="h-12 w-12 object-contain transition-transform group-hover:scale-105" />
           <span className="font-display text-xl">PrintBuild</span>
         </Link>
         <nav className="flex items-center gap-2 sm:gap-4 text-sm">
