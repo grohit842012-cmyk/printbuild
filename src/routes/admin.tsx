@@ -10,8 +10,8 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Download } from "lucide-react";
 import { FloorPlan2D } from "@/components/floor-plan-2d";
+import { ModelViewer3D } from "@/components/model-viewer-3d";
 import type { Variation } from "@/lib/design-types";
 
 export const Route = createFileRoute("/admin")({
@@ -86,60 +86,6 @@ function AdminDashboard() {
     const { error } = await supabase.from("bookings").update({ internal_notes }).eq("id", id);
     if (error) toast.error(error.message);
     else toast.success("Notes saved");
-  }
-
-  function downloadStlBundle(row: BookingRow) {
-    const variations = (row.designs?.generated_variations as unknown as Variation[]) ?? [];
-    const idx = row.designs?.selected_variation_index ?? 0;
-    const v = variations[idx];
-    if (!v) { toast.error("No variation selected"); return; }
-    // Generate per-floor wall STL data on client (ASCII STL placeholder for v1).
-    // Walls are extruded from the rounded-rect floor plate perimeter, sampled.
-    const files: { name: string; content: string }[] = [];
-    const wallH = 10; // ft
-    function sampleRoundedRect(p: { x: number; y: number; w: number; h: number; cornerRadius: number }, segs = 32) {
-      const r = Math.min(p.cornerRadius, p.w / 2, p.h / 2);
-      const pts: { x: number; z: number }[] = [];
-      const arc = (cx: number, cz: number, a0: number, a1: number) => {
-        for (let i = 0; i <= segs / 4; i++) {
-          const t = i / (segs / 4);
-          const a = a0 + (a1 - a0) * t;
-          pts.push({ x: cx + Math.cos(a) * r, z: cz + Math.sin(a) * r });
-        }
-      };
-      // Counter-clockwise around the rect
-      arc(p.x + p.w - r, p.y + r, -Math.PI / 2, 0);
-      arc(p.x + p.w - r, p.y + p.h - r, 0, Math.PI / 2);
-      arc(p.x + r, p.y + p.h - r, Math.PI / 2, Math.PI);
-      arc(p.x + r, p.y + r, Math.PI, (Math.PI * 3) / 2);
-      return pts;
-    }
-    for (const plate of v.plates) {
-      const pts = sampleRoundedRect(plate);
-      let stl = `solid floor_${plate.floor}_wall\n`;
-      const yBase = (plate.floor - 1) * wallH;
-      const yTop = yBase + wallH;
-      for (let i = 0; i < pts.length; i++) {
-        const a = pts[i];
-        const b = pts[(i + 1) % pts.length];
-        const tri = (p1: number[], p2: number[], p3: number[]) =>
-          `facet normal 0 0 0\n  outer loop\n    vertex ${p1.join(" ")}\n    vertex ${p2.join(" ")}\n    vertex ${p3.join(" ")}\n  endloop\nendfacet\n`;
-        stl += tri([a.x, yBase, a.z], [b.x, yBase, b.z], [b.x, yTop, b.z]);
-        stl += tri([a.x, yBase, a.z], [b.x, yTop, b.z], [a.x, yTop, a.z]);
-      }
-      stl += `endsolid floor_${plate.floor}_wall\n`;
-      files.push({ name: `floor-${plate.floor}/wall-perimeter.stl`, content: stl });
-    }
-    // Bundle as single text manifest + concatenated STL files (simple zip alternative for v1)
-    const manifest = files.map((f) => `=== ${f.name} ===\n${f.content}`).join("\n\n");
-    const blob = new Blob([manifest], { type: "text/plain" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `booking-${row.id.slice(0, 8)}-stl-bundle.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success("STL bundle downloaded");
   }
 
   return (
@@ -223,10 +169,6 @@ function AdminDashboard() {
                               ))}
                             </SelectContent>
                           </Select>
-                          <Button variant="outline" onClick={() => downloadStlBundle(row)}>
-                            <Download className="h-4 w-4 mr-2" />
-                            Download STL bundle
-                          </Button>
                         </div>
 
                         <div className="mt-4">
@@ -250,6 +192,12 @@ function AdminDashboard() {
                           </div>
                         ) : (
                           <p className="text-sm text-muted-foreground">No variation selected</p>
+                        )}
+                        {v && (
+                          <div className="mt-5">
+                            <h4 className="font-display text-base mb-2">3D model and STL export</h4>
+                            <ModelViewer3D variation={v} />
+                          </div>
                         )}
                       </div>
                     </div>
